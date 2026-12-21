@@ -33,9 +33,15 @@ function discoverSkillFile() {
   } catch {
     fail('каталог skills не найден');
   }
-  const names = entries.filter((entry) => entry.isDirectory() && hasSkillDoc(path.join('skills', entry.name))).map((entry) => entry.name);
+  const names = entries
+    .filter((entry) => entry.isDirectory() && hasSkillDoc(path.join('skills', entry.name)))
+    .map((entry) => entry.name);
   if (names.length !== 1) {
-    fail(`в каталоге skills ожидается один скилл, найдено ${names.length}${names.length > 0 ? ` (${names.join(', ')})` : ''}`);
+    fail(
+      'в каталоге skills ожидается один скилл, найдено ' +
+        `${names.length}` +
+        `${names.length > 0 ? ` (${names.join(', ')})` : ''}`,
+    );
   }
   return path.join('skills', names[0], 'SKILL.md');
 }

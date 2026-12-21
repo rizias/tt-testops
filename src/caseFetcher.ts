@@ -51,9 +51,7 @@ export class CaseFetcher {
       const ids = directIds(source);
       if (ids && !firstTime(doneByIds, ids.join(','))) continue;
 
-      const cases = ids
-        ? await this.fetchByIds(ids, limit)
-        : await this.fetchBySearch(source, limit);
+      const cases = ids ? await this.fetchByIds(ids, limit) : await this.fetchBySearch(source, limit);
       this.perSource.set(source, cases);
 
       if (!ids && !cases.length && sources.length > 1) {
@@ -77,15 +75,15 @@ export class CaseFetcher {
     this.onWarn(
       list.length === 1
         ? `запрос только по идентификаторам — --project ${list[0]} не применялся, кейсы взяты из своих проектов`
-        : `запрос только по идентификаторам — --project ${list.join(', ')} не применялись, кейсы взяты из своих проектов`,
+        : 'запрос только по идентификаторам — --project ' +
+            `${list.join(', ')}` +
+            ' не применялись, кейсы взяты из своих проектов',
     );
   }
 
   private describe(project?: number | string): string {
     if (project === undefined || project === '')
-      return this.cfg.defaultProjectId === undefined
-        ? 'по умолчанию'
-        : String(this.cfg.defaultProjectId);
+      return this.cfg.defaultProjectId === undefined ? 'по умолчанию' : String(this.cfg.defaultProjectId);
     return String(project);
   }
 
@@ -118,9 +116,7 @@ export class CaseFetcher {
     });
 
     if (missing.length) {
-      this.onWarn(
-        `не найдены: ${missing.join(', ')} — такого кейса нет, он удалён или к нему нет доступа`,
-      );
+      this.onWarn(`не найдены: ${missing.join(', ')} — такого кейса нет, он удалён или к нему нет доступа`);
     }
     const result = ids
       .map((id) => found.get(id))

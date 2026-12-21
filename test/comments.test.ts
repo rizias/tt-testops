@@ -64,10 +64,7 @@ describe('комментарии кейса', () => {
       return resp(200, { content: [] });
     });
     const warnings: string[] = [];
-    const raw = await caseDetails(
-      new TestOpsClient(cfg, port, (m) => warnings.push(m)),
-      '1',
-    );
+    const raw = await caseDetails(new TestOpsClient(cfg, port, (m) => warnings.push(m)), '1');
     expect(raw?.comments).toBeNull();
     expect(warnings.join(' ')).toContain('комментарии');
   });

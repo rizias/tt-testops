@@ -34,8 +34,7 @@ function fakeClient(ids: number[], calls: Calls, dirFails = false): TestOpsClien
       hits: ids.map((id) => ({ id, lastModifiedDate: 0 })),
       total: ids.length,
     }),
-    fetchBatch: async () =>
-      ids.map((id) => ({ overview: { id, name: `case ${id}` }, steps: null })),
+    fetchBatch: async () => ids.map((id) => ({ overview: { id, name: `case ${id}` }, steps: null })),
     fetchCustomFields: async () => {
       calls.fields++;
       if (dirFails) throw new Error('directory unavailable');
@@ -50,30 +49,22 @@ function fakeClient(ids: number[], calls: Calls, dirFails = false): TestOpsClien
 }
 
 const run = (rql: string, ids: number[], calls: Calls, dirFails = false, notes: string[] = []) =>
-  new Gateway(cfg, fakeClient(ids, calls, dirFails), undefined, null, (m) =>
-    notes.push(m),
-  ).getTestCasesList([{ rql }]);
+  new Gateway(cfg, fakeClient(ids, calls, dirFails), undefined, null, (m) => notes.push(m)).getTestCasesList([{ rql }]);
 
 describe('an empty result is diagnosed, not shrugged off', () => {
   it('unknown field name is an error, not an empty list', async () => {
     const calls = { fields: 0, values: 0 };
-    await expect(run('cf["Раздела нет"] = "x"', [], calls)).rejects.toThrowError(
-      /поля «Раздела нет»/i,
-    );
+    await expect(run('cf["Раздела нет"] = "x"', [], calls)).rejects.toThrowError(/поля «Раздела нет»/i);
   });
 
   it('unknown value with no look-alike lists what exists', async () => {
     const calls = { fields: 0, values: 0 };
-    await expect(run('cf["Поле1"] = "Раздел Аы"', [], calls)).rejects.toThrowError(
-      /Доступно: Раздел А/,
-    );
+    await expect(run('cf["Поле1"] = "Раздел Аы"', [], calls)).rejects.toThrowError(/Доступно: Раздел А/);
   });
 
   it('a genuinely empty section stays an empty result', async () => {
     const calls = { fields: 0, values: 0 };
-    await expect(run('cf["Поле1"] = "Раздел А"', [], calls)).resolves.toContain(
-      'кейсов не найдено',
-    );
+    await expect(run('cf["Поле1"] = "Раздел А"', [], calls)).resolves.toContain('кейсов не найдено');
   });
 
   it('a query without custom fields is not diagnosed at all', async () => {
@@ -91,8 +82,6 @@ describe('an empty result is diagnosed, not shrugged off', () => {
 
   it('a broken directory leaves the empty result alone', async () => {
     const calls = { fields: 0, values: 0 };
-    await expect(run('cf["Раздела нет"] = "x"', [], calls, true)).resolves.toContain(
-      'кейсов не найдено',
-    );
+    await expect(run('cf["Раздела нет"] = "x"', [], calls, true)).resolves.toContain('кейсов не найдено');
   });
 });

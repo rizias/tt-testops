@@ -3,6 +3,7 @@ import { basename, join } from 'node:path';
 import { StorageError, errorText } from './errors.js';
 import { SessionStore, type StoredSession, serverKey } from './sessionStore.js';
 import { withLock, writeAtomic } from './stateLock.js';
+import { DEFAULT_TIMEOUT_MS } from './settingsSchema.js';
 import type { ProjectTree } from './tree.js';
 
 export interface StoreStats {
@@ -41,11 +42,14 @@ export class AttachmentStore {
   private readonly sessionsDir: string;
   private readonly sessions: SessionStore;
 
-  constructor(private readonly root: string) {
+  constructor(
+    private readonly root: string,
+    private readonly lockTimeoutMs = DEFAULT_TIMEOUT_MS,
+  ) {
     this.filesDir = join(root, 'attachments');
     this.treesDir = join(root, 'trees');
     this.sessionsDir = join(root, 'sessions');
-    this.sessions = new SessionStore(root, this.filesDir);
+    this.sessions = new SessionStore(root, this.filesDir, lockTimeoutMs);
   }
 
   private treesFile(baseUrl: string, projectId: number): string {
@@ -54,9 +58,7 @@ export class AttachmentStore {
 
   getTrees(baseUrl: string, projectId: number): ProjectTree[] | null {
     try {
-      const rec = JSON.parse(
-        readFileSync(this.treesFile(baseUrl, projectId), 'utf8'),
-      ) as TreeRecord;
+      const rec = JSON.parse(readFileSync(this.treesFile(baseUrl, projectId), 'utf8')) as TreeRecord;
       return rec.trees;
     } catch {
       return null;
@@ -66,35 +68,72 @@ export class AttachmentStore {
   async putTrees(baseUrl: string, projectId: number, trees: ProjectTree[]): Promise<void> {
     const rec: TreeRecord = { trees };
     const name = basename(this.treesFile(baseUrl, projectId));
-    await withLock(this.filesDir, () => writeAtomic(this.treesDir, name, JSON.stringify(rec)));
+    await withLock(
+      this.filesDir,
+      () => writeAtomic(this.treesDir, name, JSON.stringify(rec)),
+      undefined,
+      undefined,
+      this.lockTimeoutMs,
+    );
   }
 
-  caseDir(caseId: string): string {
-    return join(this.filesDir, `case-${caseId}`);
+  caseDir(caseId: string, baseUrl: string): string {
+    return join(this.filesDir, serverKey(baseUrl), `case-${caseId}`);
   }
 
-  caseFileNames(caseId: string): string[] {
+  caseFileNames(caseId: string, baseUrl: string): string[] {
     try {
-      return readdirSync(this.caseDir(caseId)).filter((name) => !name.startsWith('.'));
+      return readdirSync(this.caseDir(caseId, baseUrl)).filter((name) => !name.startsWith('.'));
     } catch {
       return [];
     }
   }
 
-  async putCaseFile(caseId: string, name: string, bytes: Buffer): Promise<string> {
-    await withLock(this.filesDir, () => writeAtomic(this.caseDir(caseId), name, bytes));
-    return join(this.caseDir(caseId), name);
+  async putCaseFile(caseId: string, name: string, bytes: Buffer, baseUrl: string): Promise<string> {
+    await withLock(
+      this.filesDir,
+      () => writeAtomic(this.caseDir(caseId, baseUrl), name, bytes),
+      undefined,
+      undefined,
+      this.lockTimeoutMs,
+    );
+    return join(this.caseDir(caseId, baseUrl), name);
   }
 
-  async dropCaseFiles(caseId: string, names: string[]): Promise<void> {
+  async copyCaseFile(caseId: string, from: string, to: string, baseUrl: string): Promise<string> {
+    const dir = this.caseDir(caseId, baseUrl);
+    await withLock(
+      this.filesDir,
+      () => {
+        if (!this.caseFileNames(caseId, baseUrl).includes(to)) writeAtomic(dir, to, readFileSync(join(dir, from)));
+      },
+      undefined,
+      undefined,
+      this.lockTimeoutMs,
+    );
+    return join(dir, to);
+  }
+
+  async dropCaseFiles(caseId: string, names: string[], baseUrl: string): Promise<void> {
     if (!names.length) return;
-    await withLock(this.filesDir, () => {
-      for (const name of names) rmSync(join(this.caseDir(caseId), name), { force: true });
-    });
+    await withLock(
+      this.filesDir,
+      () => {
+        const existing = new Set(this.caseFileNames(caseId, baseUrl));
+        for (const name of names)
+          if (existing.has(name)) rmSync(join(this.caseDir(caseId, baseUrl), name), { force: true });
+      },
+      undefined,
+      undefined,
+      this.lockTimeoutMs,
+    );
   }
 
   stats(): StoreStats {
-    const files = listFiles(this.filesDir);
+    const protectedFiles = listFiles(join(this.root, 'cases')).filter((file) =>
+      /(?:^|[\\/])files[\\/][a-f0-9]{64}[\\/]/.test(file),
+    );
+    const files = [...listFiles(this.filesDir), ...protectedFiles];
     return {
       files: files.length,
       bytes: files.reduce((sum, file) => sum + statSync(file).size, 0),
@@ -110,19 +149,25 @@ export class AttachmentStore {
     this.sessions.write(baseUrl, apiToken, session);
   }
 
-  withSessionLock<T>(work: () => Promise<T> | T, onWait: () => void = () => {}): Promise<T> {
-    return this.sessions.withLock(work, onWait);
+  withSessionLock<T>(work: () => Promise<T> | T, onWait: () => void = () => {}, signal?: AbortSignal): Promise<T> {
+    return this.sessions.withLock(work, onWait, signal);
   }
 
   async clear(onWait: () => void = () => {}): Promise<void> {
-    await withLock(this.filesDir, () => {
-      const remaining = [this.filesDir, this.sessionsDir, this.treesDir]
-        .map(removeDir)
-        .filter((left): left is string => left !== null);
-      if (remaining.length) {
-        throw new StorageError(`Хранилище очищено не полностью. Осталось: ${remaining.join('; ')}`);
-      }
-    }, onWait);
+    await withLock(
+      this.filesDir,
+      () => {
+        const remaining = [this.filesDir, this.sessionsDir, this.treesDir, join(this.root, 'cases')]
+          .map(removeDir)
+          .filter((left): left is string => left !== null);
+        if (remaining.length) {
+          throw new StorageError(`Хранилище очищено не полностью. Осталось: ${remaining.join('; ')}`);
+        }
+      },
+      onWait,
+      undefined,
+      this.lockTimeoutMs,
+    );
   }
 }
 

@@ -1,24 +1,12 @@
 import type { AttachmentStore } from '../attachmentStore.js';
+import { failedPart, type CaseFailure } from '../caseFailures.js';
 import type { AppConfig } from '../config.js';
 import { caseUnavailable, QueryError, skippable } from '../errors.js';
-import type {
-  RawCase,
-  RawComment,
-  RawOverview,
-  RawRelation,
-  RawRunScenario,
-  RawStepData,
-} from '../model.js';
+import type { RawCase, RawComment, RawOverview, RawRelation, RawRunScenario, RawStepData } from '../model.js';
 import { ownScenarioEmpty } from '../scenarioSource.js';
 import type { ProjectTree } from '../tree.js';
 import { type AttachmentResult, fetchAttachment } from './attachments.js';
-import {
-  fetchLayers,
-  fetchProjects,
-  fetchTrees,
-  type ServerProject,
-  type TestLayer,
-} from './catalog.js';
+import { fetchLayers, fetchProjects, fetchTrees, type ServerProject, type TestLayer } from './catalog.js';
 import { explainRejectedQuery } from './diagnosis.js';
 import {
   type CustomField,
@@ -30,13 +18,7 @@ import {
 } from './fields.js';
 import { apiError } from './http.js';
 import { FetchPort, type TestOpsPort } from './port.js';
-import {
-  countCases,
-  type SearchContext,
-  type SearchHit,
-  type SearchQuery,
-  searchAll,
-} from './search.js';
+import { countCases, type SearchContext, type SearchHit, type SearchQuery, searchAll } from './search.js';
 import { TestOpsSession } from './session.js';
 
 export function findFieldByName(fields: CustomField[], name: string): CustomField {
@@ -50,6 +32,7 @@ export function findFieldByName(fields: CustomField[], name: string): CustomFiel
 export class TestOpsClient {
   private readonly session: TestOpsSession;
   private readonly port: TestOpsPort;
+  private readonly failures = new WeakMap<RawCase, CaseFailure[]>();
 
   constructor(
     private readonly cfg: AppConfig,
@@ -62,10 +45,13 @@ export class TestOpsClient {
     this.port = this.session.port;
   }
 
-  private async secondary<T>(id: string, what: string, get: () => Promise<T | null>) {
+  private async secondary<T>(id: string, what: string, get: () => Promise<T | null>, failures: CaseFailure[]) {
     try {
-      return await get();
+      const got = await get();
+      if (got === null) failures.push({ part: what, reason: 'данные недоступны', unavailable: false });
+      return got;
     } catch (e) {
+      failures.push(failedPart(what, e));
       this.onWarn(`кейс ${id}: ${what} получить не удалось — ${(e as Error).message}`);
       return null;
     }
@@ -88,21 +74,34 @@ export class TestOpsClient {
 
   async fetchCaseFromOverview(overview: RawOverview): Promise<RawCase> {
     const id = String(overview.id);
+    const failures: CaseFailure[] = [];
     let steps: RawStepData | null = null;
     if (overview.hasManualScenario) {
       const stUrl = this.url(`/api/testcase/${id}/step`);
       const st = await this.port.get(stUrl, await this.session.headers());
       if (st.ok) steps = (await st.json()) as RawStepData;
       else if (st.status !== 404) throw apiError(st.status, stUrl);
+      else failures.push(failedPart('шаги', apiError(st.status, stUrl)));
     }
-    const comments = await this.secondary(id, 'комментарии', () => this.fetchComments(id));
-    const relations = await this.secondary(id, 'связи', () => this.fetchRelations(id));
+    const comments = await this.secondary(id, 'комментарии', () => this.fetchComments(id), failures);
+    const relations = await this.secondary(id, 'связи', () => this.fetchRelations(id), failures);
     const raw: RawCase = { overview, steps, comments, relations };
-    if (!ownScenarioEmpty(overview, steps)) return { ...raw, runScenario: null };
-    const runScenario = await this.secondary(id, 'сценарий из тестового результата', () =>
-      this.fetchRunScenario(id),
-    );
-    return runScenario === null ? raw : { ...raw, runScenario };
+    if (!ownScenarioEmpty(overview, steps)) raw.runScenario = null;
+    else {
+      const runScenario = await this.secondary(
+        id,
+        'сценарий из тестового результата',
+        () => this.fetchRunScenario(id),
+        failures,
+      );
+      if (runScenario !== null) raw.runScenario = runScenario;
+    }
+    this.failures.set(raw, failures);
+    return raw;
+  }
+
+  failuresOf(raw: RawCase): CaseFailure[] {
+    return this.failures.get(raw) ?? [];
   }
 
   private async fetchRunScenario(id: string): Promise<RawRunScenario> {
@@ -131,11 +130,7 @@ export class TestOpsClient {
     };
   }
 
-  searchAll(
-    query: SearchQuery,
-    projectId: number,
-    limit: number,
-  ): Promise<{ hits: SearchHit[]; total: number }> {
+  searchAll(query: SearchQuery, projectId: number, limit: number): Promise<{ hits: SearchHit[]; total: number }> {
     return searchAll(this.ctx(), query, projectId, limit);
   }
 
@@ -174,11 +169,7 @@ export class TestOpsClient {
     return fetchFieldValueCount(this.ctx(), projectId, fieldId);
   }
 
-  searchFieldValues(
-    projectId: number,
-    fieldId: number,
-    query: string,
-  ): Promise<CustomFieldValue[]> {
+  searchFieldValues(projectId: number, fieldId: number, query: string): Promise<CustomFieldValue[]> {
     return searchFieldValues(this.ctx(), projectId, fieldId, query);
   }
 
@@ -195,17 +186,10 @@ export class TestOpsClient {
   }
 
   private explainRejectedQuery(rql: string, projectId: number): Promise<string> {
-    return explainRejectedQuery(
-      { fetchCustomFields: (p) => this.fetchCustomFields(p) },
-      rql,
-      projectId,
-    );
+    return explainRejectedQuery({ fetchCustomFields: (p) => this.fetchCustomFields(p) }, rql, projectId);
   }
 
-  async fetchBatch(
-    ids: Array<string | number>,
-    onReported?: (id: string | number) => void,
-  ): Promise<RawCase[]> {
+  async fetchBatch(ids: Array<string | number>, onReported?: (id: string | number) => void): Promise<RawCase[]> {
     const out: RawCase[] = [];
     const settled = await Promise.allSettled(
       ids.map(async (id) => {

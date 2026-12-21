@@ -37,7 +37,10 @@ export interface QueryToken extends SourceExtra {
 export function buildSources(projects: string[], queries: QueryToken[]): Source[] {
   if (!queries.length && projects.length > 1) {
     throw new ConfigError(
-      `Проектов ${projects.length}, а запросов 0. Один проект можно выгрузить целиком, для нескольких нужен запрос на каждый.`,
+      'Проектов ' +
+        `${projects.length}` +
+        ', а запросов 0. Один проект можно выгрузить целиком, для нескольких нужен запрос на ' +
+        'каждый.',
     );
   }
 
@@ -50,7 +53,11 @@ export function buildSources(projects: string[], queries: QueryToken[]): Source[
 
   if (queries.length !== projects.length) {
     throw new ConfigError(
-      `Проектов ${projects.length}, а запросов ${queries.length}. Либо один запрос на все проекты, либо по запросу на каждый проект.`,
+      'Проектов ' +
+        `${projects.length}` +
+        ', а запросов ' +
+        `${queries.length}` +
+        '. Либо один запрос на все проекты, либо по запросу на каждый проект.',
     );
   }
 
@@ -72,9 +79,7 @@ export function buildSources(projects: string[], queries: QueryToken[]): Source[
 
   const orphan = projects.findIndex((_, i) => !used.has(i));
   if (orphan >= 0) {
-    throw new ConfigError(
-      `Проекту ${projects[orphan]} не досталось запроса. Допишите ему --rql или --rql-file.`,
-    );
+    throw new ConfigError(`Проекту ${projects[orphan]} не досталось запроса. Допишите ему --rql или --rql-file.`);
   }
   return sources;
 }

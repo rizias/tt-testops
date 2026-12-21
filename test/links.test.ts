@@ -58,9 +58,7 @@ describe('parseFilterLink', () => {
   });
 
   it('reports a link without a search parameter at all', () => {
-    expect(() => parseFilterLink('https://x.test/project/7/test-cases')).toThrowError(
-      /нет запроса/,
-    );
+    expect(() => parseFilterLink('https://x.test/project/7/test-cases')).toThrowError(/нет запроса/);
   });
 
   it('keeps going when the project segment is absent', () => {

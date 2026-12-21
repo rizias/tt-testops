@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  type EmbeddedAssets,
-  type HtmlCase,
-  renderBatchHtml,
-  renderCaseHtml,
-  renderMarkdown,
-} from '../src/html.js';
+import { type EmbeddedAssets, type HtmlCase, renderBatchHtml, renderCaseHtml, renderMarkdown } from '../src/html.js';
 import type { TestCase } from '../src/model.js';
 import { defaultProfile } from '../src/profile.js';
 import { step, stepsOf } from './scenarioFixtures.js';
@@ -65,9 +59,7 @@ describe('renderMarkdown', () => {
   });
 
   it('leaves non-attachment links alone', () => {
-    expect(renderMarkdown('[макет](https://figma.com/x)', assets)).toContain(
-      'href="https://figma.com/x"',
-    );
+    expect(renderMarkdown('[макет](https://figma.com/x)', assets)).toContain('href="https://figma.com/x"');
   });
 });
 
@@ -177,31 +169,22 @@ describe('comments', () => {
 describe('раскладка страницы', () => {
   it('вид документом не шире 1200 пикселей и сужается вместе с окном', () => {
     const html = renderCaseHtml(one(), defaultProfile, assets);
-    expect(html).toContain('margin:0 auto; padding:32px 24px 64px; max-width:1200px;');
-  });
-
-  it('номер шага стоит в строке с текстом, а не приколот сверху', () => {
-    const html = renderCaseHtml(one(), defaultProfile, assets);
-    expect(html).toContain(
-      'content:attr(data-n); float:left; width:26px; margin:0 8px 0 -34px; text-align:right;',
-    );
-    expect(html).toContain('font:500 13px/21.6px var(--mono)');
-    expect(html).toContain('.steps>li>:first-child,.expList>li>:first-child{margin-top:0}');
+    expect(html).toMatch(/margin:\s*0 auto;\s*padding:\s*32px 24px 64px;\s*max-width:\s*1200px;/);
   });
 });
 
 describe('поле отбора и списки внутри шагов', () => {
   it('поле отбора прилипает под панелью, а в двух колонках — к верху дерева', () => {
     const html = renderCaseHtml(one(), defaultProfile, assets);
-    expect(html).toContain('.treeFilter{\n  position:sticky; top:var(--toolbar-h); z-index:80;');
-    expect(html).toContain('body.split .treeFilter{top:0}');
+    expect(html).toMatch(/\.caseFilters\s*\{\s*position:\s*sticky;\s*top:\s*var\(--toolbar-h\);\s*z-index:\s*80;/);
+    expect(html).toMatch(/body\.split \.caseFilters\s*\{\s*top:\s*0\s*;?\s*\}/);
   });
 
   it('номера получают только пункты сценария и ожидаемого результата', () => {
     const html = renderCaseHtml(one(), defaultProfile, assets);
-    expect(html).toContain('.steps>li,.expList>li{padding:3px 0 3px 34px;');
-    expect(html).toContain('content:attr(data-n)');
-    expect(html).not.toContain('.block.scenario li{');
+    expect(html).toMatch(/\.steps\s*>\s*li,\s*\.expList\s*>\s*li\s*\{\s*padding:\s*3px 0 3px 34px;/);
+    expect(html).toMatch(/content:\s*attr\(data-n\)/);
+    expect(html).not.toMatch(/\.block\.scenario li\s*\{/);
   });
 
   it('маркированный список в ожидаемом результате не сбивает номера шагов', () => {

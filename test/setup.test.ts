@@ -16,10 +16,10 @@ const TOOL = 'C:/tools/tt-testops';
 const advise = () => setupAdvice(dir, TOOL, '0.1.0');
 
 describe('setup explains instead of installing', () => {
-  it('separates the machine-wide command from the project-only skill', () => {
+  it('объясняет выбор глобальной установки скилла', () => {
     const text = advise().lines.join('\n');
     expect(text).toContain('npm i -g');
-    expect(text).toContain('глобального скилла нет');
+    expect(text).toContain('--global');
   });
 
   it('says the install will ask where the skill goes', () => {
@@ -58,7 +58,7 @@ describe('setup explains instead of installing', () => {
 
   it('называет все поддерживаемые каталоги скилла', () => {
     const text = advise().lines.join('\n');
-    for (const d of ['.claude/skills', '.agents/skills']) {
+    for (const d of ['.claude/skills', '.codex/skills', '.agents/skills']) {
       expect(text).toContain(d);
     }
   });

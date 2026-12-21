@@ -60,9 +60,7 @@ function profileSchema(): z.ZodType<unknown> {
 export function checkProfile(p: FormatProfile, path: string): void {
   const parsed = profileSchema().safeParse(p);
   if (!parsed.success) {
-    const wrong = parsed.error.issues
-      .map((i) => `${i.path.join('.') || '(корень)'}: ${i.message}`)
-      .join('; ');
+    const wrong = parsed.error.issues.map((i) => `${i.path.join('.') || '(корень)'}: ${i.message}`).join('; ');
     throw new ConfigError(`Профиль ${path} испорчен: ${wrong}.`);
   }
 }

@@ -4,11 +4,7 @@ import { ATTACHMENT_URL, attachmentKey } from './text.js';
 export type EmbeddedAssets = Map<number, string>;
 
 export function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 export function missingPicture(id: number): string {
@@ -26,7 +22,10 @@ export function embedAttribute(attr: string, url: string, assets: EmbeddedAssets
   if (!m) return null;
   const id = Number(m[1]);
   const data = assets.get(attachmentKey(m[0], String(m[1])));
-  if (data) return `${attr}="${data}"`;
+  if (data) {
+    const loading = attr === 'src' && data.startsWith('file:') ? ' loading="lazy"' : '';
+    return `${attr}="${escapeHtml(data)}"${loading}`;
+  }
   return `${attr}="${missingPicture(id)}" data-missing-attachment="${id}"`;
 }
 

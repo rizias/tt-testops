@@ -70,12 +70,7 @@ const caseOfR8 = (over: Partial<TestCase> = {}): HtmlCase => ({
 
 describe('связанные кейсы', () => {
   it('каждый стоит своей строкой', () => {
-    const html = renderCaseHtml(
-      caseOf(),
-      defaultProfile,
-      new Map() as EmbeddedAssets,
-      'https://ts.example',
-    );
+    const html = renderCaseHtml(caseOf(), defaultProfile, new Map() as EmbeddedAssets, 'https://ts.example');
     expect((html.match(/<div class="rel rel_case">/g) ?? []).length).toBe(2);
   });
 });

@@ -43,17 +43,12 @@ function peopleFacts(tc: TestCase, people: PeopleNames): string[] {
   const owners = tc.people.filter((m) => m.role.toLowerCase() === 'owner');
   const others = tc.people.filter((m) => m.role.toLowerCase() !== 'owner');
   const facts: string[] = [];
-  if (owners.length)
-    facts.push(fact('Владелец', escapeHtml(owners.map((o) => personName(o.name)).join(', '))));
+  if (owners.length) facts.push(fact('Владелец', escapeHtml(owners.map((o) => personName(o.name)).join(', '))));
   if (others.length)
     facts.push(
       fact(
         'Участники',
-        escapeHtml(
-          others
-            .map((o) => (o.role ? `${personName(o.name)} (${o.role})` : personName(o.name)))
-            .join(', '),
-        ),
+        escapeHtml(others.map((o) => (o.role ? `${personName(o.name)} (${o.role})` : personName(o.name))).join(', ')),
       ),
     );
   return facts;
@@ -64,13 +59,9 @@ function issuesHtml(tc: TestCase): string {
     .map((i) => {
       const label = i.key || i.summary || i.url;
       const shown = escapeHtml(label);
-      const link = i.url
-        ? `<a href="${escapeHtml(i.url)}" target="_blank" rel="noopener">${shown}</a>`
-        : shown;
+      const link = i.url ? `<a href="${escapeHtml(i.url)}" target="_blank" rel="noopener">${shown}</a>` : shown;
       const title = i.summary && i.summary !== label ? escapeHtml(i.summary) : '';
-      const state = i.status
-        ? `<span class="pill${i.closed ? ' pill_done' : ''}">${escapeHtml(i.status)}</span>`
-        : '';
+      const state = i.status ? `<span class="pill${i.closed ? ' pill_done' : ''}">${escapeHtml(i.status)}</span>` : '';
       return `<div class="rel">${link}${title}${state}</div>`;
     })
     .join('');
@@ -80,7 +71,11 @@ function linksHtml(tc: TestCase): string {
   return tc.linkRefs
     .map((l) =>
       l.url
-        ? `<div class="rel"><a href="${escapeHtml(l.url)}" target="_blank" rel="noopener">${escapeHtml(l.name)}</a></div>`
+        ? '<div class="rel"><a href="' +
+          `${escapeHtml(l.url)}` +
+          '" target="_blank" rel="noopener">' +
+          `${escapeHtml(l.name)}` +
+          '</a></div>'
         : `<div class="rel">${escapeHtml(l.name)}</div>`,
     )
     .join('');
@@ -104,21 +99,14 @@ function relatedHtml(tc: TestCase, baseUrl: string): string {
 function caseFacts(tc: TestCase, p: FormatProfile, baseUrl: string, people: PeopleNames): string[] {
   const facts: string[] = [];
   if (tc.path.length) facts.push(fact(p.meta.pathLabel, pathTrail(tc.path)));
-  facts.push(
-    fact('Статус', escapeHtml(tc.status), 'состояние кейса в процессе TestOps, его ставит человек'),
-  );
+  facts.push(fact('Статус', escapeHtml(tc.status), 'состояние кейса в процессе TestOps, его ставит человек'));
   if (tc.layer) facts.push(fact('Слой', escapeHtml(tc.layer)));
   facts.push(...peopleFacts(tc, people));
   if (tc.issues.length) facts.push(fact('Задачи', issuesHtml(tc)));
   if (tc.linkRefs.length) facts.push(fact('Ссылки', linksHtml(tc)));
   if (tc.relatedCases.length) facts.push(fact('Связанные кейсы', relatedHtml(tc, baseUrl)));
   if (tc.tags.length)
-    facts.push(
-      fact(
-        p.meta.tagsLabel,
-        tc.tags.map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join(''),
-      ),
-    );
+    facts.push(fact(p.meta.tagsLabel, tc.tags.map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join('')));
   for (const a of tc.attributes) if (a.value !== '') facts.push(fact(a.name, escapeHtml(a.value)));
   return facts;
 }
@@ -154,11 +142,18 @@ export function caseBody(
 }
 
 export const ICON_AUTO =
-  '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="5.5" width="9" height="7" rx="2"/><path d="M8 3.4V5"/><circle cx="8" cy="2.6" r="1.1"/><path d="M1.8 8.5h1.4M12.8 8.5h1.4"/><circle cx="6.3" cy="9" r=".95" class="dot"/><circle cx="9.7" cy="9" r=".95" class="dot"/></svg>';
+  '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="5.5" ' +
+  'width="9" height="7" rx="2"/><path d="M8 3.4V5"/><circle cx="8" cy="2.6" r="1.1"/>' +
+  '<path d="M1.8 8.5h1.4M12.8 8.5h1.4"/><circle cx="6.3" cy="9" r=".95" class="dot"/>' +
+  '<circle cx="9.7" cy="9" r=".95" class="dot"/></svg>';
 export const ICON_COPY =
-  '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="9" rx="1.6"/><path d="M10.5 3.2A1.7 1.7 0 0 0 8.9 2H3.7A1.7 1.7 0 0 0 2 3.7v5.2c0 .8.5 1.4 1.2 1.6"/></svg>';
+  '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" ' +
+  'width="8" height="9" rx="1.6"/><path d="M10.5 3.2A1.7 1.7 0 0 0 8.9 2H3.7A1.7 1.7 0 ' +
+  '0 0 2 3.7v5.2c0 .8.5 1.4 1.2 1.6"/></svg>';
 export const ICON_MANUAL =
-  '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 8.2V3.6a1.1 1.1 0 0 1 2.2 0v4M8.2 7.4V2.9a1.1 1.1 0 0 1 2.2 0v4.5M10.4 7.8V4.6a1.1 1.1 0 0 1 2.2 0v5.1c0 2.4-1.7 4-4 4-2 0-3-.9-3.9-2.3L3.3 9.2a1.1 1.1 0 0 1 1.8-1.3L6 9.1"/></svg>';
+  '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 8.2V3.6a1.1 1.1 ' +
+  '0 0 1 2.2 0v4M8.2 7.4V2.9a1.1 1.1 0 0 1 2.2 0v4.5M10.4 7.8V4.6a1.1 1.1 0 0 1 2.2 ' +
+  '0v5.1c0 2.4-1.7 4-4 4-2 0-3-.9-3.9-2.3L3.3 9.2a1.1 1.1 0 0 1 1.8-1.3L6 9.1"/></svg>';
 
 export const typeIcon = (tc: TestCase): string =>
   `<span class="type type_${tc.automated ? 'auto' : 'manual'}" title="${

@@ -41,17 +41,13 @@ describe('старый формат показывается, а не пряче
   });
 
   it('не оставляет старой заглушки о конвертации', async () => {
-    expect(await renderResolved(oldRawMarkdown, defaultProfile, deps)).not.toContain(
-      'Требуется конвертация',
-    );
+    expect(await renderResolved(oldRawMarkdown, defaultProfile, deps)).not.toContain('Требуется конвертация');
   });
 });
 
 describe('актуальный формат', () => {
   it('не помечается баннером старого', async () => {
-    expect(await renderResolved(currentFormat, defaultProfile, deps)).not.toContain(
-      defaultProfile.legacyBanner,
-    );
+    expect(await renderResolved(currentFormat, defaultProfile, deps)).not.toContain(defaultProfile.legacyBanner);
   });
 
   it('содержит раздел сценария и его шаги', async () => {

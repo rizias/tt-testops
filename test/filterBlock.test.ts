@@ -76,8 +76,16 @@ describe('блок «Фильтр» в HTML', () => {
     const g = gatewayOf(c);
     await g.getTestCasesList([{ rql: 'id in [1, 3]' }]);
     expect(g.filterRows().map((r) => ({ project: r.project, url: r.url, parts: r.parts }))).toEqual([
-      { project: 5, url: 'https://x.test/project/5/test-cases?search=W3siaWQiOiJhcWwiLCJ2YWx1ZSI6ImlkIGluIFsxXSIsInR5cGUiOiJzdHJpbmcifV0%3D', parts: ['AQL: id in [1]'] },
-      { project: 6, url: 'https://x.test/project/6/test-cases?search=W3siaWQiOiJhcWwiLCJ2YWx1ZSI6ImlkIGluIFszXSIsInR5cGUiOiJzdHJpbmcifV0%3D', parts: ['AQL: id in [3]'] },
+      {
+        project: 5,
+        url: 'https://x.test/project/5/test-cases?search=W3siaWQiOiJhcWwiLCJ2YWx1ZSI6ImlkIGluIFsxXSIsInR5cGUiOiJzdHJpbmcifV0%3D',
+        parts: ['AQL: id in [1]'],
+      },
+      {
+        project: 6,
+        url: 'https://x.test/project/6/test-cases?search=W3siaWQiOiJhcWwiLCJ2YWx1ZSI6ImlkIGluIFszXSIsInR5cGUiOiJzdHJpbmcifV0%3D',
+        parts: ['AQL: id in [3]'],
+      },
     ]);
   });
 
@@ -91,7 +99,9 @@ describe('блок «Фильтр» в HTML', () => {
     const c = client({ 5: [raw(1, 5, 'А'), raw(2, 5, 'Б')] }, true);
     const g = gatewayOf(c);
     const html = await g.getTestCasesHtml([{ rql: 'id in [1, 2]' }]);
-    expect(html).toContain('<span class="filterMiss">Ссылку не составить: адрес длиннее, чем принимает сервер TestOps</span>');
+    expect(html).toContain(
+      '<span class="filterMiss">Ссылку не составить: адрес длиннее, чем принимает сервер TestOps</span>',
+    );
     expect(filterLines(g.filterRows())).toEqual([
       'Фильтр в TestOps (WEB): ссылку не составить: адрес длиннее, чем принимает сервер TestOps',
     ]);
@@ -108,11 +118,17 @@ describe('ссылка после выгрузки в служебном выв�
       return true;
     }) as typeof process.stderr.write;
     try {
-      await handleList(gatewayOf(c), parseFlags(['--project', '5', '--rql', 'tag = "a"', '--project', '6', '--rql', 'tag = "b"']));
+      await handleList(
+        gatewayOf(c),
+        parseFlags(['--project', '5', '--rql', 'tag = "a"', '--project', '6', '--rql', 'tag = "b"']),
+      );
     } finally {
       process.stderr.write = write;
     }
-    const lines = written.join('').split('\n').filter((l) => l.startsWith('Фильтр в TestOps'));
+    const lines = written
+      .join('')
+      .split('\n')
+      .filter((l) => l.startsWith('Фильтр в TestOps'));
     expect(lines).toHaveLength(2);
     expect(lines[0]?.startsWith('Фильтр в TestOps (WEB): https://x.test/project/5/test-cases?search=')).toBe(true);
     expect(lines[1]?.startsWith('Фильтр в TestOps (Mobile): https://x.test/project/6/test-cases?search=')).toBe(true);

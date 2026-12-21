@@ -2,13 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { ConfigError } from './errors.js';
 import { checkProfile } from './profileCheck.js';
 
-export const SECTION_ORDER = [
-  'description',
-  'precondition',
-  'scenario',
-  'expectedResult',
-  'comments',
-] as const;
+export const SECTION_ORDER = ['description', 'precondition', 'scenario', 'expectedResult', 'comments'] as const;
 
 export type SectionKey = (typeof SECTION_ORDER)[number];
 
@@ -119,8 +113,7 @@ export const defaultProfile: FormatProfile = {
     noIssues: '✅ Все кейсы в порядке.',
     divider: '='.repeat(30),
   },
-  legacyBanner:
-    '> ⚠️ **Старый формат** — кейс рекомендуется обновить (шаги ниже актуальны на момент выгрузки).',
+  legacyBanner: '> ⚠️ **Старый формат** — кейс рекомендуется обновить (шаги ниже актуальны на момент выгрузки).',
   customFields: { hide: [], rename: {}, order: [] },
   showMarks: true,
 };
@@ -128,10 +121,7 @@ export const defaultProfile: FormatProfile = {
 function isObj(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
-function deepMerge(
-  base: Record<string, unknown>,
-  override: Record<string, unknown>,
-): Record<string, unknown> {
+function deepMerge(base: Record<string, unknown>, override: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = { ...base };
   for (const [k, v] of Object.entries(override)) {
     const cur = out[k];
@@ -150,10 +140,7 @@ export function loadProfile(path?: string): FormatProfile {
     throw new ConfigError(`Profile file is not valid JSON: ${path}`);
   }
   if (!isObj(override)) throw new ConfigError(`Profile file must be a JSON object: ${path}`);
-  const merged = deepMerge(
-    defaultProfile as unknown as Record<string, unknown>,
-    override,
-  ) as unknown as FormatProfile;
+  const merged = deepMerge(defaultProfile as unknown as Record<string, unknown>, override) as unknown as FormatProfile;
   checkProfile(merged, path);
   return merged;
 }

@@ -21,8 +21,7 @@ const auth = {
     }) as PortResponse,
 };
 
-const clientWith = (get: TestOpsPort['get']) =>
-  new TestOpsClient(cfg, { get, ...auth } as TestOpsPort);
+const clientWith = (get: TestOpsPort['get']) => new TestOpsClient(cfg, { get, ...auth } as TestOpsPort);
 
 const failure = (status: number) =>
   ({ ok: false, status, json: async () => ({}), text: async () => '' }) as unknown as PortResponse;
@@ -64,8 +63,6 @@ describe('строка отчёта', () => {
   });
 
   it('маленький файл и доли секунды', () => {
-    expect(exportReport('/tmp/case-1.html', 2048, 2500)).toBe(
-      'Записан файл: /tmp/case-1.html — 2 КБ, 2.5 с',
-    );
+    expect(exportReport('/tmp/case-1.html', 2048, 2500)).toBe('Записан файл: /tmp/case-1.html — 2 КБ, 2.5 с');
   });
 });

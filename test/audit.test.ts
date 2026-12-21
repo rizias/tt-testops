@@ -33,5 +33,4 @@ describe('auditCase', () => {
   it('leaves a healthy case with no findings at all', () => {
     expect(findings(currentFormat)).toEqual([]);
   });
-
 });

@@ -1,4 +1,5 @@
 import tseslint from 'typescript-eslint';
+import stylistic from '@stylistic/eslint-plugin';
 
 const referenceDirective = /^\/\s*<reference(?:\s|>|$)/;
 const lineDirective = [
@@ -20,9 +21,11 @@ export const noComments = {
         for (const comment of context.sourceCode.getAllComments()) {
           if (comment.type === 'Shebang') continue;
           const value = comment.value.trim();
-          const allowed = value.startsWith('owner:') || (comment.type === 'Line'
-            ? referenceDirective.test(comment.value) || lineDirective.some((directive) => directive.test(value))
-            : comment.type === 'Block' && blockDirective.test(value));
+          const allowed =
+            value.startsWith('owner:') ||
+            (comment.type === 'Line'
+              ? referenceDirective.test(comment.value) || lineDirective.some((directive) => directive.test(value))
+              : comment.type === 'Block' && blockDirective.test(value));
           if (!allowed) {
             context.report({ loc: comment.loc, messageId: 'forbidden' });
           }
@@ -36,11 +39,12 @@ export const ownerPaths = [];
 
 export function buildConfig(ownerPaths) {
   return tseslint.config(
-    { ignores: ['dist/**', 'coverage/**', '.claude/**'] },
+    { ignores: ['dist/**', 'coverage/**', '.claude/**', '.internal/**'] },
     ...tseslint.configs.recommended,
     {
       linterOptions: { noInlineConfig: true },
       plugins: {
+        '@stylistic': stylistic,
         local: {
           rules: {
             'no-comments': noComments,
@@ -50,9 +54,13 @@ export function buildConfig(ownerPaths) {
       rules: {
         'local/no-comments': 'error',
         complexity: ['error', 15],
-        'max-lines': 'error',
+        '@stylistic/max-len': ['error', { code: 120, ignoreUrls: true, ignoreRegExpLiterals: true }],
         '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       },
+    },
+    {
+      files: ['**/*.ts'],
+      rules: { 'max-lines': 'error' },
     },
     {
       files: ['**/*.js', '**/*.mjs', '**/*.cjs', '**/*.jsx'],
@@ -62,10 +70,14 @@ export function buildConfig(ownerPaths) {
       files: ['test/**', 'tests/**', '__tests__/**'],
       rules: { 'max-lines': ['error', 500] },
     },
-    ...(ownerPaths.length > 0 ? [{
-      files: ownerPaths,
-      rules: { 'local/no-comments': 'off' },
-    }] : []),
+    ...(ownerPaths.length > 0
+      ? [
+          {
+            files: ownerPaths,
+            rules: { 'local/no-comments': 'off' },
+          },
+        ]
+      : []),
   );
 }
 

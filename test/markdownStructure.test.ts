@@ -105,9 +105,7 @@ describe('список ожидаемого результата не слива
 describe('номер шага от 100 не ломает вложенность', () => {
   it('сотый шаг с ожидаемым результатом остаётся в списке, а не в коде', () => {
     const steps = Array.from({ length: 100 }, (_, i) =>
-      i === 99
-        ? step(`Шаг ${i + 1}`, { expected: { kind: 'items', items: [step('Готово')] } })
-        : step(`Шаг ${i + 1}`),
+      i === 99 ? step(`Шаг ${i + 1}`, { expected: { kind: 'items', items: [step('Готово')] } }) : step(`Шаг ${i + 1}`),
     );
     const md = scenarioLines(stepsOf(...steps), defaultProfile).join('\n');
     expect(codeBlocks(md)).toHaveLength(0);
@@ -196,4 +194,3 @@ describe('пункт ожидаемого результата сохраняе�
     expect(expectedList?.items[0]?.lists[0]?.items.map((i) => i.text)).toEqual(['Подпункт']);
   });
 });
-

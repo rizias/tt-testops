@@ -42,14 +42,11 @@ function codeSpans(md: string): string[] {
 const withAttribute = (name: string, value: string) =>
   renderCase({ ...baseCase, attributes: [{ name, value }] }, defaultProfile);
 
-describe('подстановка в шаблоны профиля не понимает $&, $\', $` как спецсимволы', () => {
+describe("подстановка в шаблоны профиля не понимает $&, $', $` как спецсимволы", () => {
   it('значение вставляется как есть', () => {
     const cases: Array<[() => string | string[], string]> = [
       [() => withAttribute('Важность', 'a$&b'), '- **Важность:** `a$&b`'],
-      [
-        () => scenarioHtml(stepsOf(step("a$'b", { shared: true })), defaultProfile, new Map()),
-        'Общий шаг: a$&#39;b',
-      ],
+      [() => scenarioHtml(stepsOf(step("a$'b", { shared: true })), defaultProfile, new Map()), 'Общий шаг: a$&#39;b'],
       [() => withAttribute('X {value} Y', 'настоящее'), '- **X {value} Y:** `настоящее`'],
       [() => codeSpans(withAttribute('Поле', 'a`b')), 'a`b'],
     ];

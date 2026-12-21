@@ -1,5 +1,7 @@
 export type FieldSource = 'env' | 'file' | 'default';
 
+export const DEFAULT_TIMEOUT_MS = 30_000;
+
 export type FieldType = 'string' | 'number' | 'projects' | 'people' | 'trees';
 
 export interface SettingsField {
@@ -10,9 +12,33 @@ export interface SettingsField {
   required: boolean;
   secret: boolean;
   default: unknown;
+  min?: number;
+  max?: number;
 }
 
 export const SETTINGS_FIELDS: SettingsField[] = [
+  {
+    key: 'idleTimeoutMs',
+    path: 'timeouts.idleMs',
+    envVar: 'TT_TESTOPS_IDLE_TIMEOUT_MS',
+    type: 'number',
+    required: false,
+    secret: false,
+    default: DEFAULT_TIMEOUT_MS,
+    min: 1,
+    max: 2_147_483_647,
+  },
+  {
+    key: 'lockTimeoutMs',
+    path: 'timeouts.lockMs',
+    envVar: 'TT_TESTOPS_LOCK_TIMEOUT_MS',
+    type: 'number',
+    required: false,
+    secret: false,
+    default: DEFAULT_TIMEOUT_MS,
+    min: 1,
+    max: 2_147_483_647,
+  },
   {
     key: 'baseUrl',
     path: 'servers.testops.baseUrl',

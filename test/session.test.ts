@@ -64,7 +64,13 @@ afterEach(() => {
 });
 
 function session(cfg: AppConfig, port: TestOpsPort, store = new AttachmentStore(dir)): TestOpsSession {
-  return new TestOpsSession(cfg, port, store, () => {}, () => NOW);
+  return new TestOpsSession(
+    cfg,
+    port,
+    store,
+    () => {},
+    () => NOW,
+  );
 }
 
 function client(cfg: AppConfig, port: TestOpsPort, store = new AttachmentStore(dir)): TestOpsClient {
@@ -177,8 +183,7 @@ describe('границы сессии', () => {
       expiresAt: NOW + 3_600_000,
     });
     const port = new SessionPort(jwtAt(NOW + 3_600_000), (url) => {
-      if (url.includes('/overview'))
-        return response(200, { id: 1, projectId: 1, hasManualScenario: false });
+      if (url.includes('/overview')) return response(200, { id: 1, projectId: 1, hasManualScenario: false });
       if (url.includes('/relation')) return response(200, []);
       return response(200, { content: [] });
     });

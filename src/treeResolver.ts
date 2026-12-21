@@ -1,12 +1,14 @@
 import type { AttachmentStore } from './attachmentStore.js';
 import { type AppConfig, resolveProject } from './config.js';
+import { failedPart, type CaseFailure } from './caseFailures.js';
 import { ConfigError, serverOrNetwork } from './errors.js';
 import type { TestOpsClient } from './testops/client.js';
-import { type ProjectTree, type TreeChoice, pickTree, shapeOf, treeAdvice } from './tree.js';
+import { type ProjectTree, type TreeChoice, NO_TREE, pickTree, shapeOf, treeAdvice } from './tree.js';
 
 export class TreeResolver {
   private readonly byProject = new Map<number, ProjectTree | null>();
   private readonly treesByProject = new Map<number, ProjectTree[]>();
+  private readonly failures = new Map<number, CaseFailure>();
   private flag: TreeChoice = null;
   private required = false;
   private shape: string | null = null;
@@ -62,6 +64,12 @@ export class TreeResolver {
     return tree;
   }
 
+  pathNeeded(projectId: number): boolean {
+    if (this.flag !== null) return this.flag !== NO_TREE;
+    if (this.shape || this.fromLinks[String(projectId)] !== undefined) return true;
+    return this.cfg.trees?.[String(projectId)] !== NO_TREE;
+  }
+
   async requireFor(projects: Array<string | undefined>): Promise<void> {
     if (!this.required) return;
     const ids = new Set(projects.map((project) => resolveProject(this.cfg, project)));
@@ -76,12 +84,17 @@ export class TreeResolver {
     return trees;
   }
 
+  failureOf(projectId: number): CaseFailure | undefined {
+    return this.failures.get(projectId);
+  }
+
   private async fetchAll(projectId: number): Promise<ProjectTree[]> {
     let trees: ProjectTree[];
     try {
       trees = await this.client.fetchTrees(projectId);
     } catch (error) {
       if (!serverOrNetwork(error)) throw error;
+      this.failures.set(projectId, failedPart('дерево разделов', error));
       const stale = this.store?.getTrees(this.cfg.baseUrl, projectId);
       if (stale) {
         this.onWarn(
@@ -96,7 +109,10 @@ export class TreeResolver {
       await this.store?.putTrees(this.cfg.baseUrl, projectId, trees);
     } catch (error) {
       this.onWarn(
-        `список деревьев проекта ${projectId} не удалось сохранить: ${error instanceof Error ? error.message : String(error)}`,
+        'список деревьев проекта ' +
+          `${projectId}` +
+          ' не удалось сохранить: ' +
+          `${error instanceof Error ? error.message : String(error)}`,
       );
     }
     return trees;

@@ -1,0 +1,19 @@
+<div class="tagPicker">
+  <button type="button" class="tagTrigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="tag-menu">
+    <span>Теги</span>
+    <span class="tagSelectedCount" hidden>0</span>
+    <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+  </button>
+</div>
+<div class="tagPopover" id="tag-menu" role="dialog" aria-label="Фильтр по тегам" hidden>
+  <div class="tagMenuHead"> <strong>Теги</strong><button class="tagClear" type="button">Очистить</button> </div>
+  <input class="tagSearch" type="search" placeholder="Найти тег" aria-label="Найти тег" autocomplete="off" />
+  <div class="tagModes" role="group" aria-label="Сочетание выбранных тегов">
+    <button type="button" data-tag-mode="any" aria-pressed="true">Любой из выбранных</button>
+    <button type="button" data-tag-mode="all" aria-pressed="false">Все выбранные</button>
+  </div>
+  <div class="tagOptions">%%options%%<p class="tagEmpty" hidden>Теги не найдены</p></div>
+  <div class="tagMenuFoot">
+    <span>Можно выбрать несколько</span><button class="tagDone" type="button">Готово</button>
+  </div>
+</div>

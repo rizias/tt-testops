@@ -74,10 +74,7 @@ describe('выбор профиля — приоритеты', () => {
     writeProfile(h, 'env-profile');
     writeProfile(h, 'common-profile');
     writeCommon(h, 'common-profile');
-    const selection = resolveProfile(
-      { profile: 'flag-profile' },
-      envFor(h, { TT_TESTOPS_PROFILE: 'env-profile' }),
-    );
+    const selection = resolveProfile({ profile: 'flag-profile' }, envFor(h, { TT_TESTOPS_PROFILE: 'env-profile' }));
     expect(selection.profileName).toBe('flag-profile');
   });
 
@@ -101,9 +98,7 @@ describe('выбор профиля — ошибки с полным путём'
   it('TT_TESTOPS_PROFILE на несуществующий профиль', () => {
     const h = newHome();
     const expectedDir = join(h, '.tt-testops', 'profiles', 'призрак');
-    expect(() =>
-      resolveProfile({}, envFor(h, { TT_TESTOPS_PROFILE: 'призрак' })),
-    ).toThrow(expectedDir);
+    expect(() => resolveProfile({}, envFor(h, { TT_TESTOPS_PROFILE: 'призрак' }))).toThrow(expectedDir);
   });
 
   it('поле profile общего файла ссылается на несуществующий профиль', () => {

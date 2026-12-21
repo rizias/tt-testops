@@ -3,9 +3,7 @@ import { extractCfConditions, findSimilar, idsOnly } from '../src/queryCheck.js'
 
 describe('extractCfConditions', () => {
   it('finds a single equality condition', () => {
-    expect(extractCfConditions('cf["Поле1"] = "Раздел А"')).toEqual([
-      { field: 'Поле1', value: 'Раздел А' },
-    ]);
+    expect(extractCfConditions('cf["Поле1"] = "Раздел А"')).toEqual([{ field: 'Поле1', value: 'Раздел А' }]);
   });
 
   it('finds several conditions joined by and/or', () => {
@@ -32,12 +30,8 @@ describe('extractCfConditions', () => {
   });
 
   it('у прочих условий проверяется только имя поля', () => {
-    expect(extractCfConditions('cf["Поле1"] != "Раздел А"')).toEqual([
-      { field: 'Поле1', value: '' },
-    ]);
-    expect(extractCfConditions('not cf["Поле1"] = "Раздел А"')).toEqual([
-      { field: 'Поле1', value: '' },
-    ]);
+    expect(extractCfConditions('cf["Поле1"] != "Раздел А"')).toEqual([{ field: 'Поле1', value: '' }]);
+    expect(extractCfConditions('not cf["Поле1"] = "Раздел А"')).toEqual([{ field: 'Поле1', value: '' }]);
   });
 });
 

@@ -127,8 +127,7 @@ const overviewOf = (id: number): RawOverview =>
     lastModifiedDate: 1,
   }) as RawOverview;
 
-const rawOf = (id: number): RawCase =>
-  ({ overview: overviewOf(id), steps: null, comments: [] }) as unknown as RawCase;
+const rawOf = (id: number): RawCase => ({ overview: overviewOf(id), steps: null, comments: [] }) as unknown as RawCase;
 
 const clientWith = (trees: ProjectTree[], log: { calls: number }): TestOpsClient =>
   ({
@@ -214,9 +213,7 @@ describe('список деревьев и хранилище', () => {
 
   it('--tree none: путь пуст, ни ошибки, ни предупреждения', async () => {
     const warnings: string[] = [];
-    const gw = new Gateway(cfg, clientWith([wide, behaviors], { calls: 0 }), undefined, null, (m) =>
-      warnings.push(m),
-    );
+    const gw = new Gateway(cfg, clientWith([wide, behaviors], { calls: 0 }), undefined, null, (m) => warnings.push(m));
     gw.useTree('none', {}, true);
 
     const out = await gw.getTestCase('1');
@@ -227,9 +224,7 @@ describe('список деревьев и хранилище', () => {
 
   it('команде без пути дерево не нужно: ни ошибки, ни предупреждения', async () => {
     const warnings: string[] = [];
-    const gw = new Gateway(cfg, clientWith([wide, behaviors], { calls: 0 }), undefined, null, (m) =>
-      warnings.push(m),
-    );
+    const gw = new Gateway(cfg, clientWith([wide, behaviors], { calls: 0 }), undefined, null, (m) => warnings.push(m));
     gw.useTree(null, {}, false);
 
     const out = await gw.getTestCase('1');

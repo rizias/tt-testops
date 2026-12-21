@@ -73,16 +73,12 @@ function fakeClient(byProject: Record<number, number[]>, log: Log): TestOpsClien
 const emptyLog = (): Log => ({ searches: [], overviews: [], bodies: [] });
 
 function gateway(log: Log, warnings: string[], byProject: Record<number, number[]>): Gateway {
-  return new Gateway(cfg, fakeClient(byProject, log), undefined, null, (m) =>
-    warnings.push(m),
-  );
+  return new Gateway(cfg, fakeClient(byProject, log), undefined, null, (m) => warnings.push(m));
 }
 
 describe('проект в Markdown', () => {
   it('называет проект именем из карты', async () => {
-    const md = await gateway(emptyLog(), [], { 2: [10001] }).getTestCasesList([
-      { project: '2', rql: 'a' },
-    ]);
+    const md = await gateway(emptyLog(), [], { 2: [10001] }).getTestCasesList([{ project: '2', rql: 'a' }]);
     expect(md).toContain('- **Проект:** `проект1`');
   });
 
@@ -126,18 +122,12 @@ describe('дерево HTML', () => {
   const names = { '1': 'WEB', '2': 'проект1' };
 
   it('при двух проектах верхний уровень — проект', () => {
-    const tree = groupByPath(
-      [htmlCase('1', 2, ['Авторизация']), htmlCase('2', 1, ['Авторизация'])],
-      names,
-    );
+    const tree = groupByPath([htmlCase('1', 2, ['Авторизация']), htmlCase('2', 1, ['Авторизация'])], names);
     expect(tree.children.map((c) => c.name)).toEqual(['проект1', 'WEB']);
   });
 
   it('одноимённые разделы разных проектов остаются разными ветками', () => {
-    const tree = groupByPath(
-      [htmlCase('1', 2, ['Авторизация']), htmlCase('2', 1, ['Авторизация'])],
-      names,
-    );
+    const tree = groupByPath([htmlCase('1', 2, ['Авторизация']), htmlCase('2', 1, ['Авторизация'])], names);
     for (const project of tree.children) {
       expect(project.children.map((c) => c.name)).toEqual(['Авторизация']);
       expect(project.count).toBe(1);
@@ -148,18 +138,12 @@ describe('дерево HTML', () => {
     const sameNames = { '1': 'Одинаковое имя', '2': 'Одинаковое имя' };
     const tree = groupByPath([htmlCase('1', 2, ['А']), htmlCase('2', 1, ['Б'])], sameNames);
     expect(tree.children).toHaveLength(2);
-    expect(tree.children.map((project) => project.name)).toEqual([
-      'Одинаковое имя',
-      'Одинаковое имя',
-    ]);
+    expect(tree.children.map((project) => project.name)).toEqual(['Одинаковое имя', 'Одинаковое имя']);
     expect(tree.children.map((project) => project.count)).toEqual([1, 1]);
   });
 
   it('при одном проекте уровня проекта нет', () => {
-    const tree = groupByPath(
-      [htmlCase('1', 1, ['Авторизация']), htmlCase('2', 1, ['Авторизация', 'Вход'])],
-      names,
-    );
+    const tree = groupByPath([htmlCase('1', 1, ['Авторизация']), htmlCase('2', 1, ['Авторизация', 'Вход'])], names);
     expect(tree.children.map((c) => c.name)).toEqual(['Авторизация']);
   });
 

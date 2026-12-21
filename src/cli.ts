@@ -31,8 +31,7 @@ const COMMAND_HANDLERS: Record<string, CommandHandler> = {
 function ownVersion(): string {
   const here = dirname(fileURLToPath(import.meta.url));
   for (const p of [join(here, '../package.json'), join(here, '../../package.json')]) {
-    if (existsSync(p))
-      return (JSON.parse(readFileSync(p, 'utf8')) as { version?: string }).version ?? '0.0.0';
+    if (existsSync(p)) return (JSON.parse(readFileSync(p, 'utf8')) as { version?: string }).version ?? '0.0.0';
   }
   return '0.0.0';
 }
@@ -65,13 +64,18 @@ function treeRequired(cmd: string): boolean {
 async function runLocalCommand(cmd: string, f: Flags, startedAt: number): Promise<number> {
   const toolDir = join(dirname(fileURLToPath(import.meta.url)), '..');
   const result = await localCommand(cmd, f, ownVersion(), toolDir);
+  if (cmd === 'init' && !result.output) return result.code;
   return finish(result.output, f, null, startedAt, result.code);
 }
 
 async function buildGateway(cmd: string, f: Flags): Promise<Gateway> {
   const cfg = loadConfig({ profile: f.profile }, process.env);
   const profile = loadProfile(cfg.formatFile);
-  const gw = Gateway.fromConfig(cfg, f.noMarks ? { ...profile, showMarks: false } : profile);
+  const gw = Gateway.fromConfig(
+    cfg,
+    f.noMarks ? { ...profile, showMarks: false } : profile,
+    cmd === 'case' || cmd === 'list',
+  );
   gw.useTree(f.tree ?? null, treesFromLinks(f), treeRequired(cmd));
   return gw;
 }
@@ -79,14 +83,16 @@ async function buildGateway(cmd: string, f: Flags): Promise<Gateway> {
 async function main(): Promise<number> {
   const startedAt = Date.now();
   const [cmd, ...rest] = process.argv.slice(2);
-  if (cmd !== 'init') await keepInstalledSkillsFresh();
-
   const early = precheckCommand(cmd);
-  if (early !== null) return early;
+  if (early !== null) {
+    await keepInstalledSkillsFresh();
+    return early;
+  }
   const command = cmd as string;
 
   const f = parseFlags(rest);
   validateFlags(command, f);
+  if (command !== 'init') await keepInstalledSkillsFresh(f.profile);
 
   if (LOCAL_COMMANDS.includes(command) || storeCommand(command, f)) return runLocalCommand(command, f, startedAt);
 
@@ -96,7 +102,7 @@ async function main(): Promise<number> {
   const result = await (COMMAND_HANDLERS[command] as CommandHandler)(gw, f);
   if (typeof result === 'number') return result;
 
-  return finish(result.out, f, result.htmlName, startedAt);
+  return finish(result.out, f, result.htmlName, startedAt, 0, result.htmlAttachments);
 }
 
 main()

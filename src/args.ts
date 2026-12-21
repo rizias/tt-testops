@@ -18,6 +18,8 @@ export interface Flags {
   out?: string;
   noMarks?: boolean;
   for?: string;
+  global?: boolean;
+  dirs?: string[];
 
   tree?: TreeChoice;
 
@@ -68,6 +70,9 @@ const VALUE_FLAGS: Record<string, FlagSetter> = {
   '--out': (f, v) => {
     f.out = v;
   },
+  '--dir': (f, v) => {
+    (f.dirs ??= []).push(v);
+  },
   '--for': (f, v) => {
     f.for = v;
   },
@@ -87,6 +92,9 @@ const VALUE_FLAGS: Record<string, FlagSetter> = {
 };
 
 const BOOLEAN_FLAGS: Record<string, (f: Flags) => void> = {
+  '--global': (f) => {
+    f.global = true;
+  },
   '--no-marks': (f) => {
     f.noMarks = true;
   },
@@ -138,7 +146,7 @@ const COMMAND_FLAGS: Record<string, string[]> = {
   config: [],
   setup: [],
   update: [],
-  init: ['--for'],
+  init: ['--for', '--global', '--dir'],
 };
 
 export function validateFlags(cmd: string, f: Flags): void {

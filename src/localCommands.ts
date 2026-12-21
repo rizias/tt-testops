@@ -1,5 +1,5 @@
-import { existsSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Flags } from './args.js';
 import { AttachmentStore, humanSize } from './attachmentStore.js';
 import {
@@ -10,7 +10,7 @@ import {
   renderConfigText,
   renderProfilesText,
 } from './configCommand.js';
-import { loadConfig } from './config.js';
+import { loadConfig, loadTimeouts } from './config.js';
 import { ConfigError } from './errors.js';
 import { resolveProfile } from './settingsPaths.js';
 import { setupAdvice } from './setup.js';
@@ -21,9 +21,6 @@ export const LOCAL_COMMANDS = ['setup', 'config', 'init', 'update'];
 export function storeCommand(cmd: string, f: Flags): boolean {
   return cmd === 'attachments' && (f._[0] === undefined || f._[0] === 'clear');
 }
-const INIT_TOOLS = ['claude', 'agents'] as const;
-type InitTool = (typeof INIT_TOOLS)[number];
-
 interface LocalCommandResult {
   output: string;
   code: number;
@@ -32,13 +29,15 @@ interface LocalCommandResult {
 async function storeOutput(f: Flags, env: NodeJS.ProcessEnv): Promise<string> {
   const settingsFlags = { profile: f.profile };
   const selection = resolveProfile(settingsFlags, env);
-  const store = new AttachmentStore(selection.profileDir);
+  const store = new AttachmentStore(selection.profileDir, loadTimeouts(settingsFlags, env).lockMs);
   if (f._[0] === 'clear') {
     const before = store.stats();
-    await store.clear(() =>
-      process.stderr.write('Предупреждение: ожидание освобождения хранилища перед очисткой\n'),
-    );
-    return `Очищено: файлов вложений ${before.files}, ${humanSize(before.bytes)}; сессии и списки деревьев удалены.`;
+    const hadCases = existsSync(join(selection.profileDir, 'cases'));
+    await store.clear(() => process.stderr.write('Предупреждение: ожидание освобождения хранилища перед очисткой\n'));
+    const removed = hadCases
+      ? 'сессии, списки деревьев и сохранённые кейсы удалены.'
+      : 'сессии и списки деревьев удалены.';
+    return `Очищено: файлов вложений ${before.files}, ${humanSize(before.bytes)}; ${removed}`;
   }
   const s = store.stats();
   const cfg = loadConfig(settingsFlags, env);
@@ -68,7 +67,10 @@ async function configOutput(f: Flags, env: NodeJS.ProcessEnv): Promise<LocalComm
   }
   if (sub === 'use') {
     const name = words[1];
-    if (!name) throw new ConfigError('Команде config use нужно имя профиля: tt-testops config use <профиль>. Список — tt-testops config profiles.');
+    if (!name)
+      throw new ConfigError(
+        'Команде config use нужно имя профиля: tt-testops config use <профиль>. Список — tt-testops config profiles.',
+      );
     await configUse(name, env);
     return { output: `Текущий профиль: ${name}`, code: 0 };
   }
@@ -86,29 +88,9 @@ async function configOutput(f: Flags, env: NodeJS.ProcessEnv): Promise<LocalComm
   };
 }
 
-function toolsFrom(names: string): InitTool[] {
-  const tools = names.split(',').map((s) => s.trim()) as InitTool[];
-  const unknown = tools.filter((tool) => !INIT_TOOLS.includes(tool));
-  if (unknown.length)
-    throw new Error(
-      `Неизвестный инструмент: ${unknown.join(', ')}. Доступны: ${INIT_TOOLS.join(', ')}.`,
-    );
-  return tools;
-}
-
 async function initOutput(f: Flags): Promise<LocalCommandResult> {
-  const project = f._[0] ?? process.cwd();
-  const tools = f.for === undefined ? undefined : toolsFrom(f.for);
-  if (tools === undefined && !process.stdin.isTTY) {
-    throw new ConfigError(
-      'Некого спросить: ввод не терминал. Назови каталоги явно, например --for claude,agents. Ничего не создано.',
-    );
-  }
-  const root = resolve(project);
-  if (!existsSync(root) || !statSync(root).isDirectory()) {
-    throw new ConfigError(`Проекта нет по пути: ${root}. Ничего не создано.`);
-  }
-  const report = await runInit(project, tools);
+  const report = await runInit(f);
+  if (!report) return { output: '', code: 0 };
   return {
     output: JSON.stringify(report, null, 2),
     code: report.skipped.length === 0 ? 0 : 1,

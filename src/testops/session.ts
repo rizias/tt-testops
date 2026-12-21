@@ -1,6 +1,7 @@
 import type { AttachmentStore } from '../attachmentStore.js';
 import type { AppConfig } from '../config.js';
-import { AuthError } from '../errors.js';
+import { ApiError, AuthError } from '../errors.js';
+import { apiError } from './http.js';
 import type { StoredSession } from '../sessionStore.js';
 import type { PortResponse, TestOpsPort } from './port.js';
 
@@ -55,10 +56,7 @@ export class TestOpsSession {
     return session !== null && (session.expiresAt === null || session.expiresAt > this.now());
   }
 
-  private async getWithRecovery(
-    url: string,
-    headers: Record<string, string>,
-  ): Promise<PortResponse> {
+  private async getWithRecovery(url: string, headers: Record<string, string>): Promise<PortResponse> {
     const response = await this.transport.get(url, headers);
     if (response.status !== 401) return response;
     const rejected = bearer(headers);
@@ -80,7 +78,24 @@ export class TestOpsSession {
   }
 
   private refresh(rejected?: string): Promise<string> {
+    const abort = new AbortController();
+    const timeout = this.transport.idleTimeoutMs ?? 0;
+    const timer = timeout
+      ? setTimeout(
+          () =>
+            abort.abort(
+              new ApiError(
+                `обмен JWT занят: данные не получены ${timeout / 1000} с`,
+                null,
+                this.cfg.baseUrl,
+                'network',
+              ),
+            ),
+          timeout,
+        )
+      : undefined;
     const update = async () => {
+      clearTimeout(timer);
       const saved = this.store?.getSession(this.cfg.baseUrl, this.cfg.token) ?? null;
       if (this.usable(saved) && saved.token !== rejected) {
         this.current = saved;
@@ -91,11 +106,14 @@ export class TestOpsSession {
       this.current = fresh;
       return fresh.token;
     };
-    return this.store
-      ? this.store.withSessionLock(update, () =>
-          this.onWarn('ожидание чужого обмена токена: хранилище занято'),
+    const result = this.store
+      ? this.store.withSessionLock(
+          update,
+          () => this.onWarn('ожидание чужого обмена токена: хранилище занято'),
+          abort.signal,
         )
       : update();
+    return result.finally(() => clearTimeout(timer));
   }
 
   private async exchange(): Promise<StoredSession> {
@@ -108,10 +126,12 @@ export class TestOpsSession {
         { Accept: 'application/json' },
       );
     } catch (error) {
-      throw new AuthError(`Запрос обмена JWT не выполнен: ${(error as Error).message}, ${url}`);
+      throw new AuthError(`Запрос обмена JWT не выполнен: ${(error as Error).message}, ${url}`, { cause: error });
     }
     if (!response.ok) {
-      throw new AuthError(`Обмен JWT завершился ошибкой: HTTP ${response.status}, ${url}`);
+      throw new AuthError(`Обмен JWT завершился ошибкой: HTTP ${response.status}, ${url}`, {
+        cause: apiError(response.status, url),
+      });
     }
     const data = (await response.json()) as { access_token?: string };
     if (!data.access_token) throw new AuthError('Ответ обмена JWT не содержит access_token');

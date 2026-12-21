@@ -24,6 +24,9 @@ function richSources(nodes: RichNode[]): string[] {
   const walk = (n: RichNode): void => {
     const src = n.attrs?.src ?? n.attrs?.url;
     if (src) out.push(src);
+    for (const mark of n.marks ?? []) {
+      if (mark.attrs?.href) out.push(mark.attrs.href);
+    }
     for (const child of n.content ?? []) walk(child);
   };
   for (const node of nodes) walk(node);
@@ -44,11 +47,7 @@ export function attachmentRefs(tc: TestCase): Set<number> {
   return new Set([...text.matchAll(ATTACHMENT_URL)].map((m) => attachmentKey(m[0], String(m[1]))));
 }
 
-export async function attachment(
-  client: TestOpsClient,
-  id: number,
-  shared: boolean,
-): Promise<AttachmentResult> {
+export async function attachment(client: TestOpsClient, id: number, shared: boolean): Promise<AttachmentResult> {
   let got = await client.fetchAttachment(id, shared);
   for (let retry = 0; retry < RETRIES && !got.ok && got.transient; retry++) {
     got = await client.fetchAttachment(id, shared);

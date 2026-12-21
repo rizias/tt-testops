@@ -1,10 +1,5 @@
 import { QueryError } from './errors.js';
-import {
-  describeChoices,
-  extractCfConditions,
-  extractLayerValues,
-  findSimilar,
-} from './queryCheck.js';
+import { describeChoices, extractCfConditions, extractLayerValues, findSimilar } from './queryCheck.js';
 import type { CustomField, CustomFieldValue, SearchQuery, TestLayer } from './testops/client.js';
 
 export interface EmptyDeps {
@@ -70,8 +65,7 @@ async function checkFields(deps: EmptyDeps, rql: string, projectId: number): Pro
 }
 
 export async function explainEmpty(deps: EmptyDeps, rql: string, projectId: number): Promise<void> {
-  const error =
-    (await checkLayers(deps, extractLayerValues(rql))) ?? (await checkFields(deps, rql, projectId));
+  const error = (await checkLayers(deps, extractLayerValues(rql))) ?? (await checkFields(deps, rql, projectId));
   if (error) throw new QueryError(error);
 }
 

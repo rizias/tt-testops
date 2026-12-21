@@ -22,11 +22,7 @@ export function makeProfileHome(options: ProfileOptions = {}): string {
   const home = mkdtempSync(join(tmpdir(), 'tt-cli-home-'));
   const profileDir = join(home, '.tt-testops', 'profiles', 'default');
   mkdirSync(profileDir, { recursive: true });
-  writeFileSync(
-    join(home, '.tt-testops', 'config.json'),
-    JSON.stringify({ profile: 'default' }),
-    'utf8',
-  );
+  writeFileSync(join(home, '.tt-testops', 'config.json'), JSON.stringify({ profile: 'default' }), 'utf8');
   writeFileSync(
     join(profileDir, 'profile.json'),
     JSON.stringify({

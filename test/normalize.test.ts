@@ -27,11 +27,7 @@ const tree: ProjectTree = {
 describe('путь собирается из рабочего дерева', () => {
   it('уровни идут в порядке дерева, а не в порядке ответа', () => {
     const tc = normalizeCase(
-      caseWith([
-        field(12, 'Уровень 3', 'Третий'),
-        field(10, 'Уровень 1', 'Первый'),
-        field(31, 'Уровень 2', 'Второй'),
-      ]),
+      caseWith([field(12, 'Уровень 3', 'Третий'), field(10, 'Уровень 1', 'Первый'), field(31, 'Уровень 2', 'Второй')]),
       defaultProfile,
       tree,
     );
@@ -41,11 +37,7 @@ describe('путь собирается из рабочего дерева', () 
 
   it('поля другого дерева в путь не попадают и остаются атрибутами', () => {
     const tc = normalizeCase(
-      caseWith([
-        field(10, 'Уровень 1', 'Первый'),
-        field(-1, 'Поле0', 'Тема'),
-        field(-2, 'Feature', 'Возможность'),
-      ]),
+      caseWith([field(10, 'Уровень 1', 'Первый'), field(-1, 'Поле0', 'Тема'), field(-2, 'Feature', 'Возможность')]),
       defaultProfile,
       tree,
     );
@@ -95,19 +87,12 @@ describe('рабочего дерева нет', () => {
 });
 
 describe('оформление касается атрибутов, но не пути', () => {
-  const cf = [
-    field(99, 'Дым', 'Да'),
-    field(98, 'Важность', 'P1'),
-    field(10, 'Уровень 1', 'Первый'),
-  ];
+  const cf = [field(99, 'Дым', 'Да'), field(98, 'Важность', 'P1'), field(10, 'Уровень 1', 'Первый')];
 
   it('скрытие и переименование применяются к атрибутам', () => {
     expect(
-      normalizeCase(
-        caseWith(cf),
-        { ...defaultProfile, customFields: { hide: ['Дым'], rename: {}, order: [] } },
-        tree,
-      ).attributes,
+      normalizeCase(caseWith(cf), { ...defaultProfile, customFields: { hide: ['Дым'], rename: {}, order: [] } }, tree)
+        .attributes,
     ).toEqual([{ name: 'Важность', value: 'P1' }]);
 
     expect(

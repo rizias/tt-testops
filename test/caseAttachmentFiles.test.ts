@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseFlags } from '../src/args.js';
 import { AttachmentStore } from '../src/attachmentStore.js';
@@ -22,7 +23,8 @@ const cfg: AppConfig = {
   profileDir: '',
 };
 
-const fakeJwt = `h.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}.s`;
+const fakeJwt =
+  'h.' + `${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}` + '.s';
 
 const json = (status: number, body: unknown): PortResponse => ({
   status,
@@ -108,7 +110,7 @@ afterEach(() => {
 const gatewayOver = (port: CasePort, warnings: string[] = []) =>
   new Gateway(cfg, new TestOpsClient(cfg, port), undefined, new AttachmentStore(dir), (m) => warnings.push(m));
 
-const caseDir = (id: number) => join(dir, 'attachments', `case-${id}`);
+const caseDir = (id: number) => join(dir, 'attachments', '8d6ec6e48ccd', `case-${id}`);
 const mdPath = (id: number, name: string) => join(caseDir(id), name).replace(/\\/g, '/');
 const attUrl = (id: number) => `${BASE}/api/testcase/attachment/${id}/content`;
 
@@ -165,7 +167,7 @@ describe('вложения лежат файлами в каталоге кей�
     expect(md).toContain(`![картинка-11.png](${mdPath(1, '11.png')} "${attUrl(11)}")`);
   });
 
-  it('HTML встраивает байты из файла каталога кейса', async () => {
+  it('HTML использует файл каталога кейса без повторного скачивания', async () => {
     const port = new CasePort({ 1: [11] });
     const stored = Buffer.from('сохранённые байты');
     mkdirSync(caseDir(1), { recursive: true });
@@ -173,7 +175,7 @@ describe('вложения лежат файлами в каталоге кей�
 
     const html = await gatewayOver(port).getTestCaseHtml('1');
 
-    expect(html).toContain(`data:image/png;base64,${stored.toString('base64')}`);
+    expect(html).toContain(`src="${pathToFileURL(join(caseDir(1), '11.png')).href}" loading="lazy"`);
     expect(port.asked(11)).toBe(0);
   });
 });
@@ -192,7 +194,7 @@ describe('снимок Markdown с вложением', () => {
         '',
         '### Сценарий',
         `1. Шаг 1`,
-        `   ![картинка-11.png](<хранилище>/case-1/11.png "${attUrl(11)}")`,
+        `   ![картинка-11.png](<хранилище>/8d6ec6e48ccd/case-1/11.png "${attUrl(11)}")`,
         '',
       ].join('\n'),
     );
@@ -228,20 +230,26 @@ describe('скачивание и ссылки', () => {
     expect(warnings).toEqual([]);
   });
 
-  it('вложение не картинка: обычная ссылка на файл с адресом заголовком', async () => {
+  it('MIME PDF даёт обычную ссылку, расширение берётся из имени', async () => {
     const port = new CasePort({ 1: [11] });
     port.types.set(11, 'application/pdf');
     const md = await gatewayOver(port).getTestCase('1');
 
-    expect(md).toContain(`[картинка-11.png](${mdPath(1, '11.pdf')} "${attUrl(11)}")`);
+    expect(md).toContain(`[картинка-11.png](${mdPath(1, '11.png')} "${attUrl(11)}")`);
     expect(md).not.toContain('![картинка-11.png]');
   });
 
   it('пробел в пути хранилища: путь в угловых скобках', async () => {
     const spaced = join(dir, 'с пробелом');
-    const gw = new Gateway(cfg, new TestOpsClient(cfg, new CasePort({ 1: [11] })), undefined, new AttachmentStore(spaced), () => undefined);
+    const gw = new Gateway(
+      cfg,
+      new TestOpsClient(cfg, new CasePort({ 1: [11] })),
+      undefined,
+      new AttachmentStore(spaced),
+      () => undefined,
+    );
     const md = await gw.getTestCase('1');
-    const path = join(spaced, 'attachments', 'case-1', '11.png').replace(/\\/g, '/');
+    const path = join(spaced, 'attachments', '8d6ec6e48ccd', 'case-1', '11.png').replace(/\\/g, '/');
 
     expect(md).toContain(`![картинка-11.png](<${path}> "${attUrl(11)}")`);
   });
@@ -254,7 +262,11 @@ describe('скачивание и ссылки', () => {
       return true;
     });
     try {
-      const code = await handleAttachments(gatewayOver(new CasePort({ 1: [11, 12] })), parseFlags(['1', '--out', out]), Date.now());
+      const code = await handleAttachments(
+        gatewayOver(new CasePort({ 1: [11, 12] })),
+        parseFlags(['1', '--out', out]),
+        Date.now(),
+      );
       expect(code).toBe(0);
     } finally {
       write.mockRestore();
@@ -265,18 +277,21 @@ describe('скачивание и ссылки', () => {
     expect(printed.join('')).toBe(`${join(out, '11.png')}\n${join(out, '12.png')}\n`);
   });
 
-  it('list --format html встраивает байты из файлов каталогов кейсов', async () => {
+  it('list --format html использует файлы каталогов своих кейсов', async () => {
     const port = new CasePort({ 1: [11], 2: [21] });
     const stored = (id: number) => Buffer.from(`сохранено-${id}`);
-    for (const [c, a] of [[1, 11], [2, 21]] as const) {
+    for (const [c, a] of [
+      [1, 11],
+      [2, 21],
+    ] as const) {
       mkdirSync(caseDir(c), { recursive: true });
       writeFileSync(join(caseDir(c), `${a}.png`), stored(a));
     }
 
     const html = await gatewayOver(port).getTestCasesHtml([{ rql: 'id in [1, 2]' }]);
 
-    expect(html).toContain(`data:image/png;base64,${stored(11).toString('base64')}`);
-    expect(html).toContain(`data:image/png;base64,${stored(21).toString('base64')}`);
+    expect(html).toContain(`src="${pathToFileURL(join(caseDir(1), '11.png')).href}" loading="lazy"`);
+    expect(html).toContain(`src="${pathToFileURL(join(caseDir(2), '21.png')).href}" loading="lazy"`);
     expect(port.asked(11) + port.asked(21)).toBe(0);
   });
 

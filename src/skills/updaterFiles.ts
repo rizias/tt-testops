@@ -13,10 +13,9 @@ const normalizeDoc = (text: string): string => text.replace(/^\uFEFF/, '').repla
 const readStamp = (text: string, skill: string): string | undefined => {
   const block = FRONTMATTER.exec(normalizeDoc(text));
   if (block === null) return undefined;
-  const line = new RegExp(
-    `^\\s*${escapeRegExp(stampKey(skill))}:\\s*["']?([^"'\\n]+?)["']?\\s*$`,
-    'm',
-  ).exec(block[1] ?? '');
+  const line = new RegExp(`^\\s*${escapeRegExp(stampKey(skill))}:\\s*["']?([^"'\\n]+?)["']?\\s*$`, 'm').exec(
+    block[1] ?? '',
+  );
   return line?.[1]?.trim();
 };
 
@@ -55,17 +54,11 @@ const assertNoLinkedParents = (dest: string, relative: string): void => {
   }
 };
 
-export const collisions = (
-  dest: string,
-  template: string,
-  recorded: readonly string[],
-): string[] => {
+export const collisions = (dest: string, template: string, recorded: readonly string[]): string[] => {
   if (!fs.existsSync(dest)) return [];
   const owned = new Set(recorded.map(pathKey));
   const shipped = new Set(listFiles(template).map(pathKey));
-  return listFiles(dest).filter(
-    (relative) => shipped.has(pathKey(relative)) && !owned.has(pathKey(relative)),
-  );
+  return listFiles(dest).filter((relative) => shipped.has(pathKey(relative)) && !owned.has(pathKey(relative)));
 };
 
 const hasSkillDoc = (dir: string): boolean =>
@@ -130,11 +123,7 @@ export interface Job {
   dest: string;
 }
 
-export const planJobs = (
-  templates: string,
-  bases: string[],
-  skills: string[],
-): { jobs: Job[]; duplicates: Job[] } => {
+export const planJobs = (templates: string, bases: string[], skills: string[]): { jobs: Job[]; duplicates: Job[] } => {
   const jobs: Job[] = [];
   const duplicates: Job[] = [];
   for (const base of bases) {

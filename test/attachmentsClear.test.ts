@@ -30,7 +30,11 @@ function profileWithStore(): string {
   const dir = join(home, '.tt-testops', 'profiles', 'чистка');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'profile.json'), '{}');
-  for (const [sub, file] of [['attachments/case-1', '7.png'], ['sessions', 's.json'], ['trees', 't.json']] as const) {
+  for (const [sub, file] of [
+    ['attachments/case-1', '7.png'],
+    ['sessions', 's.json'],
+    ['trees', 't.json'],
+  ] as const) {
     mkdirSync(join(dir, sub), { recursive: true });
     writeFileSync(join(dir, sub, file), 'x');
   }

@@ -60,9 +60,7 @@ describe('запрос поиска: адрес и параметры', () => {
   it('плоский AQL уходит единственным условием aql', async () => {
     const port = new RecordingPort();
     await new TestOpsClient(cfg, port).searchAll({ rql: 'tag = "Smoke"' }, 1, 20);
-    expect(decodedSearch(port.urls[0] ?? '')).toEqual([
-      { id: 'aql', value: 'tag = "Smoke"', type: 'string' },
-    ]);
+    expect(decodedSearch(port.urls[0] ?? '')).toEqual([{ id: 'aql', value: 'tag = "Smoke"', type: 'string' }]);
   });
 
   it('условия ссылки без aql передаются как есть и в исходном порядке', async () => {
@@ -79,11 +77,7 @@ describe('запрос поиска: адрес и параметры', () => {
   it('aql, условия ссылки и content идут в этом порядке', async () => {
     const port = new RecordingPort();
     const conditions = [{ id: 'tag', value: ['Smoke'], type: 'array' }];
-    await new TestOpsClient(cfg, port).searchAll(
-      { rql: 'automation = false', conditions, text: 'фраза' },
-      1,
-      20,
-    );
+    await new TestOpsClient(cfg, port).searchAll({ rql: 'automation = false', conditions, text: 'фраза' }, 1, 20);
     expect(decodedSearch(port.urls[0] ?? '')).toEqual([
       { id: 'aql', value: 'automation = false', type: 'string' },
       { id: 'tag', value: ['Smoke'], type: 'array' },
@@ -94,9 +88,7 @@ describe('запрос поиска: адрес и параметры', () => {
   it('одна фраза без запроса — единственное условие content', async () => {
     const port = new RecordingPort();
     await new TestOpsClient(cfg, port).searchAll({ rql: '', text: 'фраза' }, 1, 20);
-    expect(decodedSearch(port.urls[0] ?? '')).toEqual([
-      { id: 'content', value: 'фраза', type: 'string' },
-    ]);
+    expect(decodedSearch(port.urls[0] ?? '')).toEqual([{ id: 'content', value: 'фраза', type: 'string' }]);
   });
 
   it('filterId уходит отдельным параметром вместе с условиями', async () => {
@@ -147,9 +139,7 @@ describe('отвергнутый запрос', () => {
         return resp(404, {});
       }
     })();
-    const err = await new TestOpsClient(cfg, port)
-      .searchAll({ rql: '', filterId: 7 }, 1, 20)
-      .catch((e: Error) => e);
+    const err = await new TestOpsClient(cfg, port).searchAll({ rql: '', filterId: 7 }, 1, 20).catch((e: Error) => e);
     expect((err as Error).message).toBe('TestOps отверг условия поиска.\nСохранённый фильтр: 7.');
   });
 });

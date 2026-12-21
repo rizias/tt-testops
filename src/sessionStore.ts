@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { withLock, writeAtomic } from './stateLock.js';
+import { DEFAULT_TIMEOUT_MS } from './settingsSchema.js';
 
 export interface StoredSession {
   token: string;
@@ -32,6 +33,7 @@ export class SessionStore {
   constructor(
     root: string,
     private readonly lockDir: string,
+    private readonly lockTimeoutMs = DEFAULT_TIMEOUT_MS,
   ) {
     this.sessionsDir = join(root, 'sessions');
   }
@@ -42,9 +44,7 @@ export class SessionStore {
 
   read(baseUrl: string, apiToken: string): StoredSession | null {
     try {
-      const value: unknown = JSON.parse(
-        readFileSync(join(this.sessionsDir, this.fileName(baseUrl, apiToken)), 'utf8'),
-      );
+      const value: unknown = JSON.parse(readFileSync(join(this.sessionsDir, this.fileName(baseUrl, apiToken)), 'utf8'));
       return usableRecord(value) ? { token: value.token, expiresAt: value.expiresAt } : null;
     } catch {
       return null;
@@ -59,7 +59,7 @@ export class SessionStore {
     );
   }
 
-  withLock<T>(work: () => Promise<T> | T, onWait: () => void = () => {}): Promise<T> {
-    return withLock(this.lockDir, work, onWait);
+  withLock<T>(work: () => Promise<T> | T, onWait: () => void = () => {}, signal?: AbortSignal): Promise<T> {
+    return withLock(this.lockDir, work, onWait, signal, this.lockTimeoutMs);
   }
 }

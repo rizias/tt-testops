@@ -45,11 +45,7 @@ function searchParam(query: SearchQuery): string | null {
   return list.length ? encodeConditions(list) : null;
 }
 
-async function rejectedMessage(
-  ctx: SearchContext,
-  query: SearchQuery,
-  projectId: number,
-): Promise<string> {
+async function rejectedMessage(ctx: SearchContext, query: SearchQuery, projectId: number): Promise<string> {
   const others = conditionList({ ...query, rql: '' }).map((c) => String(c.id ?? '?'));
   if (!query.rql) return explainRejectedConditions(others, query.filterId);
   const aql = await ctx.explainRejectedQuery(query.rql, projectId);
@@ -80,11 +76,7 @@ export async function searchAll(
   return { hits: hits.slice(0, limit), total };
 }
 
-export async function countCases(
-  ctx: SearchContext,
-  query: SearchQuery,
-  projectId: number,
-): Promise<number> {
+export async function countCases(ctx: SearchContext, query: SearchQuery, projectId: number): Promise<number> {
   return (await searchPage(ctx, query, projectId, 1, 0)).total;
 }
 

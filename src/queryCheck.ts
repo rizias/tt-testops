@@ -161,9 +161,7 @@ const HOMOGLYPHS: Record<string, string> = {
 };
 
 function normalize(s: string): string {
-  return [...s.trim().toLowerCase().replace(/\s+/g, ' ')]
-    .map((ch) => HOMOGLYPHS[ch] ?? ch)
-    .join('');
+  return [...s.trim().toLowerCase().replace(/\s+/g, ' ')].map((ch) => HOMOGLYPHS[ch] ?? ch).join('');
 }
 
 export function findSimilar(wanted: string, candidates: string[]): string[] {

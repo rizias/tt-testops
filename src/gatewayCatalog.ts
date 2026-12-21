@@ -14,7 +14,8 @@ export async function countSources(
   for (const source of sources) {
     if (directIds(source)) {
       throw new QueryError(
-        'count по идентификаторам не считается: у такого запроса нет проекта, а число берётся поиском в проекте. Возьмите list.',
+        'count по идентификаторам не считается: у такого запроса нет проекта, а число берётся ' +
+          'поиском в проекте. Возьмите list.',
       );
     }
     const projectId = resolveProject(cfg, source.project);
@@ -24,11 +25,7 @@ export async function countSources(
   return out;
 }
 
-export async function fieldValues(
-  client: TestOpsClient,
-  projectId: number,
-  name: string,
-): Promise<CustomFieldValue[]> {
+export async function fieldValues(client: TestOpsClient, projectId: number, name: string): Promise<CustomFieldValue[]> {
   if (isLayerField(name)) return layerUsage(client, projectId);
   const field = findFieldByName(await client.fetchCustomFields(projectId), name);
   return client.fetchFieldValues(projectId, field.id);

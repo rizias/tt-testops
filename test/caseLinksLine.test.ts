@@ -68,8 +68,6 @@ describe('строка ссылок кейса в Markdown', () => {
         { name: 'Задача', url: 'https://tracker.example/A-1' },
         { name: 'Задача', url: 'https://tracker.example/A-1' },
       ]),
-    ).toBe(
-      '- **Ссылки:** [Задача](https://tracker.example/A-1), [Задача](https://tracker.example/A-1)',
-    );
+    ).toBe('- **Ссылки:** [Задача](https://tracker.example/A-1), [Задача](https://tracker.example/A-1)');
   });
 });

@@ -58,6 +58,21 @@ describe('размеченный текст шага в представлени
   it('неизвестное оформление показывается текстом, а не разметкой', () => {
     expect(renderRich(doc(text('текст', 'highlight')))).toBe('<p class="para">текст</p>');
   });
+
+  it.each([
+    { scope: 'testcase', key: 12, file: '12.pdf' },
+    { scope: 'sharedstep', key: -12, file: 'shared-12.pdf' },
+  ])('ссылка на скачанный файл $scope получает локальный адрес', ({ scope, key, file }) => {
+    const node = doc({
+      type: 'text',
+      text: 'Документ',
+      marks: [{ type: 'link', attrs: { href: `/api/${scope}/attachment/12/content` } }],
+    });
+    const local = `file:///export/case-7/${file}`;
+    expect(renderRich(node, new Map([[key, local]]))).toBe(
+      `<p class="para"><a href="${local}" target="_blank" rel="noopener">Документ</a></p>`,
+    );
+  });
 });
 
 const stepData = (bodyJson?: RichNode): RawStepData => ({

@@ -38,8 +38,7 @@ const overview = (id: number): RawOverview =>
     ],
   }) as unknown as RawOverview;
 
-const raw = (id: number): RawCase =>
-  ({ overview: overview(id), steps: null, comments: [] }) as unknown as RawCase;
+const raw = (id: number): RawCase => ({ overview: overview(id), steps: null, comments: [] }) as unknown as RawCase;
 
 function client(): TestOpsClient {
   return {
@@ -115,13 +114,7 @@ describe('пометки в одиночном Markdown', () => {
   });
 
   it('с выключенными пометками её нет', async () => {
-    const gw = new Gateway(
-      cfg,
-      client,
-      { ...defaultProfile, showMarks: false },
-      null,
-      () => {},
-    );
+    const gw = new Gateway(cfg, client, { ...defaultProfile, showMarks: false }, null, () => {});
     const out = await gw.getTestCase('1');
     expect(out).not.toContain('⚠️');
   });
@@ -194,9 +187,7 @@ describe('сводка пачки для кейса без проекта', () =
       } as unknown as RawCase,
     ];
     const deps = { fetchAttachment: async () => '', baseUrl: 'https://ts.example' };
-    const resolved = await Promise.all(
-      cases.map((raw) => resolveToTestCase(raw, defaultProfile, deps)),
-    );
+    const resolved = await Promise.all(cases.map((raw) => resolveToTestCase(raw, defaultProfile, deps)));
     const out = renderBatch(cases, defaultProfile, deps.baseUrl, resolved, () => null, {});
     expect(out).not.toContain('/project//');
   });

@@ -90,9 +90,7 @@ describe('число кейсов по запросу', () => {
   it('в командной строке остаётся одно число', async () => {
     const s = spy();
     const gw = gateway(s);
-    const out = await catalogOutput('count', gw, flags(), () =>
-      gw.countSources([{ rql: 'layer = "UI Tests"' }]),
-    );
+    const out = await catalogOutput('count', gw, flags(), () => gw.countSources([{ rql: 'layer = "UI Tests"' }]));
     expect(out).toBe('42');
   });
 
@@ -161,18 +159,16 @@ describe('где встречается слово', () => {
   it('ничего не нашлось — так и сказано', async () => {
     const s = spy();
     const gw = gateway(s);
-    const out = await catalogOutput('fields', gw, flags({ find: 'дирижабли' }), () =>
-      gw.countSources([]),
-    );
+    const out = await catalogOutput('fields', gw, flags({ find: 'дирижабли' }), () => gw.countSources([]));
     expect(out).toMatch(/«дирижабли» не встречается/);
   });
 });
 
 describe('пустой результат по слою', () => {
   it('несуществующий слой — ошибка со списком доступных', async () => {
-    await expect(
-      gateway(spy()).getTestCasesList([{ rql: 'layer = "юниты"' }]),
-    ).rejects.toThrowError(/слоя «юниты» на сервере нет[\s\S]*Unit Tests/);
+    await expect(gateway(spy()).getTestCasesList([{ rql: 'layer = "юниты"' }])).rejects.toThrowError(
+      /слоя «юниты» на сервере нет[\s\S]*Unit Tests/,
+    );
   });
 
   it('слой существует и пуст — это пустой результат', async () => {
@@ -188,15 +184,13 @@ describe('отказы справочника и подсчёта', () => {
   it('пустой --find отвергается', async () => {
     const s = spy();
     const gw = gateway(s);
-    await expect(
-      catalogOutput('fields', gw, flags({ find: '  ' }), () => gw.countSources([])),
-    ).rejects.toThrowError(/--find нужно слово/);
+    await expect(catalogOutput('fields', gw, flags({ find: '  ' }), () => gw.countSources([]))).rejects.toThrowError(
+      /--find нужно слово/,
+    );
   });
 
   it('count по идентификаторам отказывается считать', async () => {
     const s = spy();
-    await expect(gateway(s).countSources([{ rql: 'id in [1, 2]' }])).rejects.toThrowError(
-      /count по идентификаторам/,
-    );
+    await expect(gateway(s).countSources([{ rql: 'id in [1, 2]' }])).rejects.toThrowError(/count по идентификаторам/);
   });
 });

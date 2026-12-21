@@ -5,7 +5,9 @@ export class ConfigError extends TestOpsError {}
 export class QueryError extends TestOpsError {}
 export class UrlTooLongError extends QueryError {
   constructor() {
-    super('Запрос не составить: адрес длиннее, чем принимает сервер TestOps. Сократите набор или разбейте его на части.');
+    super(
+      'Запрос не составить: адрес длиннее, чем принимает сервер TestOps. Сократите набор или разбейте его на части.',
+    );
   }
 }
 export class AuthError extends TestOpsError {}

@@ -1,11 +1,5 @@
 import { findSimilar } from './queryCheck.js';
-import type {
-  CustomField,
-  CustomFieldValue,
-  SearchQuery,
-  ServerProject,
-  TestLayer,
-} from './testops/client.js';
+import type { CustomField, CustomFieldValue, SearchQuery, ServerProject, TestLayer } from './testops/client.js';
 
 export interface FieldSummary {
   name: string;
@@ -59,10 +53,7 @@ export async function layerUsage(
   return counted.sort((a, b) => b.testCasesCount - a.testCasesCount);
 }
 
-export async function projectOverview(
-  deps: ReferenceDeps,
-  projectId: number,
-): Promise<ProjectOverview> {
+export async function projectOverview(deps: ReferenceDeps, projectId: number): Promise<ProjectOverview> {
   const fields = await deps.fetchCustomFields(projectId);
   const summaries = await Promise.all(
     fields.map(async (f) => ({
@@ -80,16 +71,10 @@ function contains(haystack: string, needle: string): boolean {
   return haystack.toLowerCase().includes(needle.toLowerCase());
 }
 
-async function foundLayers(
-  deps: ReferenceDeps,
-  projectId: number,
-  text: string,
-): Promise<FoundValue[]> {
+async function foundLayers(deps: ReferenceDeps, projectId: number, text: string): Promise<FoundValue[]> {
   const layers = await deps.fetchLayers();
   const names = layers.map((l) => l.name);
-  const hit = layers.filter(
-    (l) => contains(l.name, text) || findSimilar(text, names).includes(l.name),
-  );
+  const hit = layers.filter((l) => contains(l.name, text) || findSimilar(text, names).includes(l.name));
   const used = await layerUsage(deps, projectId, hit);
   return used.map((l) => ({ condition: `layer = "${l.name}"`, cases: l.testCasesCount }));
 }
@@ -132,11 +117,7 @@ async function lookAlikeInFields(
   return perField.flat();
 }
 
-export async function findValues(
-  deps: ReferenceDeps,
-  projectId: number,
-  text: string,
-): Promise<FoundValue[]> {
+export async function findValues(deps: ReferenceDeps, projectId: number, text: string): Promise<FoundValue[]> {
   const fields = await deps.fetchCustomFields(projectId);
   const found = [
     ...(await foundInFields(deps, projectId, fields, text)),

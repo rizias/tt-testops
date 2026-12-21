@@ -14,7 +14,8 @@ async function caseDetails(client: TestOpsClient, id: string) {
   return overview ? client.fetchCaseFromOverview(overview) : null;
 }
 
-const fakeJwt = `h.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}.s`;
+const fakeJwt =
+  'h.' + `${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}` + '.s';
 
 const resp = (status: number, body: unknown): PortResponse => ({
   status,
@@ -164,9 +165,9 @@ describe('сценарий из тестового результата в вы�
     const out = renderCase(tc, defaultProfile);
     const scenarioIndex = out.indexOf('### Сценарий');
     const after = out.slice(scenarioIndex);
-    expect(
-      after.startsWith('### Сценарий\n> ⚠️ **Нет шагов** (сценарий взят из автотеста)\n1. Открыть форму'),
-    ).toBe(true);
+    expect(after.startsWith('### Сценарий\n> ⚠️ **Нет шагов** (сценарий взят из автотеста)\n1. Открыть форму')).toBe(
+      true,
+    );
     expect(after).toContain('    1. Скрыто точками');
   });
 

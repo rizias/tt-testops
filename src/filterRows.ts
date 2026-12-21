@@ -124,7 +124,5 @@ export async function buildFilterRows(
 export const LINK_TOO_LONG = 'ссылку не составить: адрес длиннее, чем принимает сервер TestOps';
 
 export function filterLines(rows: FilterRow[]): string[] {
-  return rows.map(
-    (r) => `Фильтр в TestOps (${r.projectName ?? r.project}): ${r.url ?? LINK_TOO_LONG}`,
-  );
+  return rows.map((r) => `Фильтр в TestOps (${r.projectName ?? r.project}): ${r.url ?? LINK_TOO_LONG}`);
 }

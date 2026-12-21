@@ -1,5 +1,7 @@
 import type { RawCase } from '../src/model.js';
 
+export const attachmentTestJwt = `h.${Buffer.from(JSON.stringify({ exp: 4_000_000_000 })).toString('base64url')}.s`;
+
 const ATTACHMENT = (id: number, name: string, contentType: string) => ({ id, name, contentType });
 
 export const currentFormat: RawCase = {

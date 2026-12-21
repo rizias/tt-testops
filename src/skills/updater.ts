@@ -11,7 +11,6 @@ import {
   stampOf,
 } from './updaterFiles.js';
 import {
-  basesFor,
   conflictMessage,
   DAY_MS,
   findPathKey,
@@ -28,16 +27,10 @@ import {
   recordedFiles,
   recordInstall,
   type SkippedPath,
-  targetOptions,
   writeRegistry,
 } from './updaterState.js';
 
-const installJob = async (
-  options: InstallOptions,
-  job: Job,
-  registry: Registry,
-  report: InstallReport,
-): Promise<void> => {
+const installJob = (options: InstallOptions, job: Job, registry: Registry, report: InstallReport): void => {
   const template = resolveTemplate(options.templates, job.skill);
   if (template === undefined) {
     report.skipped.push({ path: job.dest, reason: 'failed' });
@@ -45,27 +38,19 @@ const installJob = async (
     return;
   }
   try {
-    const recorded = recordedFiles(registry, options.pkgName, job.skill, job.dest).filter(
-      isSafeRelative,
-    );
+    const recorded = recordedFiles(registry, options.pkgName, job.skill, job.dest).filter(isSafeRelative);
     const clash = collisions(job.dest, template, recorded);
     if (clash.length > 0) {
-      const approved = await options.ask.confirm({
-        message: `${job.dest}: installing would overwrite files this package did not place (${clash.join(', ')}) — overwrite?`,
-        paths: [job.dest],
+      report.skipped.push({
+        path: job.dest,
+        reason: 'foreign-files',
+        files: clash,
+        message: conflictMessage(options.pkgName, job.dest, clash),
       });
-      if (!approved) {
-        report.skipped.push({
-          path: job.dest,
-          reason: 'foreign-files',
-          files: clash,
-          message: conflictMessage(options.pkgName, job.dest, clash),
-        });
-        return;
-      }
+      return;
     }
     const shipped = listFiles(template);
-    const claimed = [...new Set([...recorded, ...clash, ...shipped])];
+    const claimed = [...new Set([...recorded, ...shipped])];
     recordInstall(registry, options.pkgName, options.version, job.skill, job.dest, claimed);
     writeRegistry(options.stateDir, registry);
     placeSkill(template, job.dest, claimed);
@@ -78,39 +63,32 @@ const installJob = async (
   }
 };
 
-export const installSkills = async (options: InstallOptions): Promise<InstallReport> => {
+export const installSkills = (options: InstallOptions): InstallReport => {
   const { removed: pruned } = pruneRegistry({
     pkgName: options.pkgName,
     stateDir: options.stateDir,
   });
-  const projectDir = path.resolve(options.projectDir);
   const skills = scanSkills(options.templates);
   const report: InstallReport = { skills, installed: [], skipped: [], pruned };
   if (skills.length === 0) return report;
 
-  const chosen = await options.ask.chooseTargets({ skills, options: targetOptions(projectDir) });
-  const { jobs, duplicates } = planJobs(
-    options.templates,
-    chosen.flatMap((choice) => basesFor(choice, projectDir)),
-    skills,
-  );
-  if (jobs.length === 0) return report;
-
-  const message = `install ${new Set(jobs.map((job) => job.skill)).size} skill(s) into ${jobs.length} path(s)`;
-  const approved = await options.ask.confirm({ message, paths: jobs.map((job) => job.dest) });
-  if (!approved) return report;
-
+  const { jobs, duplicates } = planJobs(options.templates, options.bases, skills);
   for (const job of duplicates) {
     report.skipped.push({
       path: job.dest,
       reason: 'failed',
-      message: `${options.pkgName}: skill ${job.skill} was skipped — its destination collides with another skill on this filesystem. Report this to the user.`,
+      message:
+        `${options.pkgName}` +
+        ': skill ' +
+        `${job.skill}` +
+        ' was skipped — its destination collides with another skill on this filesystem. ' +
+        'Report this to the user.',
     });
     note(`${options.pkgName}: duplicate destination for skill ${job.skill} — skipped ${job.dest}`);
   }
   const registry = readRegistry(options.stateDir);
   for (const job of jobs) {
-    await installJob(options, job, registry, report);
+    installJob(options, job, registry, report);
   }
   return report;
 };
@@ -131,7 +109,14 @@ const refreshOne = (
   const recorded = copy.files.filter(isSafeRelative);
   const clash = collisions(copy.path, template, recorded);
   if (clash.length > 0) {
-    note(`${options.pkgName}: ${copy.path} update would overwrite files this package did not place (${clash.join(', ')}) — skipped`);
+    note(
+      `${options.pkgName}` +
+        ': ' +
+        `${copy.path}` +
+        ' update would overwrite files this package did not place (' +
+        `${clash.join(', ')}` +
+        ') — skipped',
+    );
     return { outcome: 'foreign-files', clash };
   }
   try {
@@ -147,11 +132,7 @@ const refreshOne = (
   }
 };
 
-const announceUnavailable = (
-  options: RefreshOptions,
-  dest: string,
-  seen: Record<string, number>,
-): boolean => {
+const announceUnavailable = (options: RefreshOptions, dest: string, seen: Record<string, number>): boolean => {
   const key = findPathKey(seen, dest);
   if (Date.now() - (key === undefined ? 0 : (seen[key] ?? 0)) <= DAY_MS) return false;
   note(`${options.pkgName}: path unavailable, skipped: ${dest}`);
@@ -181,10 +162,8 @@ const refreshEntry = (
         skipped.message = conflictMessage(options.pkgName, copy.path, clash);
       }
       report.skipped.push(skipped);
-      if (outcome === 'failed')
-        note(`${options.pkgName}: could not refresh ${copy.path}`);
-      if (outcome === 'unavailable')
-        announced = announceUnavailable(options, copy.path, seen) || announced;
+      if (outcome === 'failed') note(`${options.pkgName}: could not refresh ${copy.path}`);
+      if (outcome === 'unavailable') announced = announceUnavailable(options, copy.path, seen) || announced;
     }
   }
   return { announced, seen };
@@ -214,10 +193,7 @@ export const maybeRefreshSkills = (options: RefreshOptions): RefreshReport => {
   return report;
 };
 
-export const pruneRegistry = (options: {
-  pkgName: string;
-  stateDir: string;
-}): { removed: string[] } => {
+export const pruneRegistry = (options: { pkgName: string; stateDir: string }): { removed: string[] } => {
   const registry = readRegistry(options.stateDir);
   const entry = registry[options.pkgName];
   const removed: string[] = [];

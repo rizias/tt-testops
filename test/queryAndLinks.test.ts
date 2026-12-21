@@ -19,10 +19,7 @@ const cfgR12: AppConfig = {
 
 const linkOf = (project: number, tree: number): string => {
   const search = encodeURIComponent(
-    Buffer.from(
-      JSON.stringify([{ id: 'aql', value: 'tag = "Smoke"', type: 'string' }]),
-      'utf8',
-    ).toString('base64'),
+    Buffer.from(JSON.stringify([{ id: 'aql', value: 'tag = "Smoke"', type: 'string' }]), 'utf8').toString('base64'),
   );
   return `https://ts.example/project/${project}/test-cases?treeId=${tree}&search=${search}`;
 };
@@ -93,10 +90,8 @@ describe('неприменённые проекты при выборке по �
     const warnings: string[] = [];
     const client = {
       countCases: async () => 0,
-      fetchOverview: async (id: string) =>
-        ({ id: Number(id), projectId: 1, lastModifiedDate: 1 }) as never,
-      fetchCaseFromOverview: async (ov: { id: number }) =>
-        ({ overview: ov, steps: null, comments: [] }) as never,
+      fetchOverview: async (id: string) => ({ id: Number(id), projectId: 1, lastModifiedDate: 1 }) as never,
+      fetchCaseFromOverview: async (ov: { id: number }) => ({ overview: ov, steps: null, comments: [] }) as never,
       fetchTrees: async () => [],
     } as unknown as TestOpsClient;
     const gw = new Gateway(cfgR12, client, undefined, null, (m) => warnings.push(m));
@@ -155,19 +150,14 @@ describe('ссылка на кейс без проекта', () => {
   });
 
   it('с проектом строится как прежде', () => {
-    expect(caseUrl('https://ts.example', 1, '10001')).toBe(
-      'https://ts.example/project/1/test-cases/10001',
-    );
+    expect(caseUrl('https://ts.example', 1, '10001')).toBe('https://ts.example/project/1/test-cases/10001');
   });
 });
 
 describe('непереносимые части ссылки', () => {
   it('названы все параметры, а не только дерево', () => {
     const search = encodeURIComponent(
-      Buffer.from(
-        JSON.stringify([{ id: 'aql', value: 'tag = "Smoke"', type: 'string' }]),
-        'utf8',
-      ).toString('base64'),
+      Buffer.from(JSON.stringify([{ id: 'aql', value: 'tag = "Smoke"', type: 'string' }]), 'utf8').toString('base64'),
     );
     const link = `https://ts.example/project/1/test-cases?treeId=41&sort=id&layout=grid&search=${search}`;
     const warnings = parseFilterLink(link).warnings.join(' ');

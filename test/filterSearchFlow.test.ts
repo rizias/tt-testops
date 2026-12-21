@@ -40,8 +40,7 @@ class SearchPort implements TestOpsPort {
   }
 }
 
-const encode = (list: unknown[]) =>
-  encodeURIComponent(Buffer.from(JSON.stringify(list), 'utf8').toString('base64'));
+const encode = (list: unknown[]) => encodeURIComponent(Buffer.from(JSON.stringify(list), 'utf8').toString('base64'));
 
 function paramsOf(url: string): URLSearchParams {
   return new URLSearchParams(url.slice(url.indexOf('?') + 1));
@@ -134,7 +133,18 @@ describe('ссылка на фильтр → запрос к серверу', ()
 describe('--text в сочетаниях', () => {
   it('count по двум парам: оба запроса несут content', async () => {
     const port = new SearchPort(3);
-    const f = parseFlags(['--project', '5', '--rql', 'tag = "a"', '--project', '6', '--rql', 'tag = "b"', '--text', 'фраза']);
+    const f = parseFlags([
+      '--project',
+      '5',
+      '--rql',
+      'tag = "a"',
+      '--project',
+      '6',
+      '--rql',
+      'tag = "b"',
+      '--text',
+      'фраза',
+    ]);
     const counts = await gatewayOver(port).countSources(sourcesOf(f));
     expect(counts).toEqual([
       { project: 5, count: 3 },

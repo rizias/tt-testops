@@ -26,7 +26,6 @@ describe('loadProfile (external format config)', () => {
     rmSync(p);
   });
 
-
   it('раздел переименовывается профилем', () => {
     const p = join(tmpdir(), '_tt_profile_own.json');
     writeFileSync(p, JSON.stringify({ sections: { description: '### Что проверяем' } }));

@@ -91,8 +91,7 @@ describe('обмен токена при одновременных запрос
         await new Promise((r) => setTimeout(r, 5));
         return resp(200, { access_token: jwt });
       },
-      get: async () =>
-        ({ status: 200, ok: true, json: async () => ({}), text: async () => '' }) as PortResponse,
+      get: async () => ({ status: 200, ok: true, json: async () => ({}), text: async () => '' }) as PortResponse,
     };
     const client = new TestOpsSession(cfgR10, port, null, () => {}, Date.now);
     await Promise.all([client.getJwt(), client.getJwt(), client.getJwt(), client.getJwt()]);

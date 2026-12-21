@@ -1,20 +1,14 @@
 import { isLegacySource } from './audit.js';
 import { collectStepAttachments, type TextOf } from './inlineContent.js';
-import type {
-  RawCase,
-  RawScenarioStep,
-  RawStepData,
-  Scenario,
-  ScenarioStep,
-  StepExtra,
-  TestCase,
-} from './model.js';
+import type { RawCase, RawScenarioStep, RawStepData, Scenario, ScenarioStep, StepExtra, TestCase } from './model.js';
 import { normalizeCase } from './normalize.js';
 import type { FormatProfile } from './profile.js';
+import { rawAttachmentSources } from './rawAttachmentRefs.js';
 import { scenarioLines, stepsHaveContent } from './scenarioMarkdown.js';
 import { type ResolvedScenario, runOrEmpty, scenarioPlan } from './scenarioSource.js';
-import { buildEditorSteps } from './stepBuilder.js';
-import { ATTACHMENT_URL, toLf } from './text.js';
+import { type AttachmentText, buildEditorSteps } from './stepBuilder.js';
+import { isCsv, stepFile } from './stepFile.js';
+import { ATTACHMENT_URL, fileKey, toLf } from './text.js';
 import type { ProjectTree } from './tree.js';
 
 export interface ResolveDeps {
@@ -52,33 +46,27 @@ function isStepText(att: { name?: string; contentType?: string }): boolean {
   return STEP_TEXT.test(att.name ?? '');
 }
 
-async function prefetchTextAttachments(
-  data: RawStepData,
-  p: FormatProfile,
-  text: TextOf,
-): Promise<Map<number, string>> {
+async function prefetchTextAttachments(data: RawStepData, p: FormatProfile, text: TextOf): Promise<AttachmentText> {
   const expanded = new Map<number, string>();
-  const dicts: Array<
-    [Record<string, { id?: number; name?: string; contentType?: string } | undefined>, boolean]
-  > = [
+  const dicts: Array<[Record<string, { id?: number; name?: string; contentType?: string } | undefined>, boolean]> = [
     [data.attachments ?? {}, false],
     [data.sharedStepAttachments ?? {}, true],
   ];
   for (const [dict, shared] of dicts) {
     for (const att of Object.values(dict)) {
       if (!att || typeof att.id !== 'number') continue;
-      if (!isStepText(att)) continue;
+      if (!isStepText(att) && !isCsv(att)) continue;
       if (!alwaysExpanded(att) && !p.steps.expandAttachments) continue;
       const body = await text(att.id, shared);
-      if (body !== null) expanded.set(att.id, body);
+      if (body !== null) expanded.set(fileKey(att.id, shared), body);
     }
   }
-  return expanded;
+  return (id, shared) => expanded.get(fileKey(id, shared));
 }
 
 const absolutizeExtra = (extra: StepExtra, baseUrl: string): StepExtra => {
   if (extra.kind === 'lost') return extra;
-  if (extra.kind === 'text') return { ...extra, text: absolutizeImages(extra.text, baseUrl) };
+  if (extra.kind === 'text') return extra.csv ? extra : { ...extra, text: absolutizeImages(extra.text, baseUrl) };
   return { ...extra, markdown: absolutizeImages(extra.markdown, baseUrl) };
 };
 
@@ -90,8 +78,16 @@ function absolutizeStep(step: ScenarioStep, baseUrl: string): ScenarioStep {
     extras: step.extras.map((extra) => absolutizeExtra(extra, baseUrl)),
     expected:
       expected?.kind === 'items'
-        ? { kind: 'items', items: expected.items.map((item) => absolutizeStep(item, baseUrl)) }
-        : expected && { ...expected, text: absolutizeImages(expected.text, baseUrl) },
+        ? {
+            ...expected,
+            items: expected.items.map((item) => absolutizeStep(item, baseUrl)),
+            extras: expected.extras?.map((extra) => absolutizeExtra(extra, baseUrl)),
+          }
+        : expected && {
+            ...expected,
+            text: absolutizeImages(expected.text, baseUrl),
+            extras: expected.extras?.map((extra) => absolutizeExtra(extra, baseUrl)),
+          },
     children: step.children.map((child) => absolutizeStep(child, baseUrl)),
   };
 }
@@ -106,11 +102,12 @@ async function fileSteps(steps: RawScenarioStep[], baseUrl: string, text: TextOf
       .filter((part) => part.trim())
       .join('\n\n');
     const texts = [...desc, ...docs].map((doc) => absolutizeImages(toLf(doc), baseUrl)).filter((t) => t.trim());
-    const [first = '', ...under] = own.trim() ? ['', ...texts] : texts;
+    const useDescription = desc.some((part) => part.trim());
+    const [first = '', ...under] = useDescription || !own.trim() ? texts : ['', ...texts];
     const textExtras: StepExtra[] = under.map((body) => ({ kind: 'text', text: body }));
     out.push({
       origin: 'text',
-      text: own.trim() ? own : first,
+      text: first || own,
       rich: null,
       shared: false,
       bare: false,
@@ -160,7 +157,19 @@ export async function resolveToTestCase(
   tree: ProjectTree | null = null,
 ): Promise<TestCase> {
   const tc = normalizeCase(raw, p, tree);
-  const { source, scenario } = await resolveScenarioModel(raw, p, deps);
+  const resolved = await resolveScenarioModel(raw, p, deps);
+  const { source } = resolved;
+  const { stepOwned } = rawAttachmentSources(raw, source);
+  const rootAttachments = (raw.overview.scenario?.attachments ?? []).filter(
+    (att) => !stepOwned.has(att.id) || !(att.contentType === 'text/markdown' || /\.md$/i.test(att.name ?? '')),
+  );
+  const extras: StepExtra[] = rootAttachments.map((att) => {
+    const url = `${deps.baseUrl.replace(/\/$/, '')}/api/testcase/attachment/${att.id}/content`;
+    return (att.contentType ?? '').startsWith('image/')
+      ? { kind: 'link', markdown: `![${att.name ?? ''}](${url})` }
+      : stepFile(att, url);
+  });
+  const scenario = extras.length ? { ...resolved.scenario, extras } : resolved.scenario;
   tc.scenarioSource = source;
   tc.isLegacy = isLegacySource(source, raw);
   tc.scenario = scenario;

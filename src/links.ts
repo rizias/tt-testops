@@ -101,9 +101,7 @@ function filterIdOf(raw: string | null): number | null {
 }
 
 function splitAql(conditions: LinkCondition[]): { rql: string; others: LinkCondition[] } {
-  const index = conditions.findIndex(
-    (c) => c.id === AQL_CONDITION_ID && typeof c.value === 'string',
-  );
+  const index = conditions.findIndex((c) => c.id === AQL_CONDITION_ID && typeof c.value === 'string');
   if (index < 0) return { rql: '', others: conditions };
   return {
     rql: String(conditions[index]?.value),
@@ -115,9 +113,7 @@ function linkWarnings(url: URL): string[] {
   const warnings: string[] = [];
   const treeId = url.searchParams.get('treeId');
   if (treeId) {
-    warnings.push(
-      `Фильтр по дереву кейсов (treeId=${treeId}) не перенесён: дерево задаёт только путь кейсов.`,
-    );
+    warnings.push(`Фильтр по дереву кейсов (treeId=${treeId}) не перенесён: дерево задаёт только путь кейсов.`);
   }
   const spare = [...url.searchParams.keys()].filter((k) => !KNOWN_PARAMS.has(k));
   if (spare.length) {

@@ -63,10 +63,7 @@ describe('нормализация переводов строк', () => {
 
 describe('источник сценария старого кейса', () => {
   it('постороннее вложение не делает кейс сырым Markdown', () => {
-    const tc = normalizeCase(
-      oldCase({ steps: [], attachments: [{ id: 5, name: 'скриншот.png' }] }),
-      defaultProfile,
-    );
+    const tc = normalizeCase(oldCase({ steps: [], attachments: [{ id: 5, name: 'скриншот.png' }] }), defaultProfile);
     expect(tc.scenarioSource).toBe('empty');
     expect(tc.isLegacy).toBe(false);
   });
@@ -109,17 +106,15 @@ describe('customSteps.md лежит на вложенном шаге', () => {
     const lines = await resolveScenario(
       legacyCase([
         { name: 'Обычный шаг' },
-        { name: 'Вложенный', steps: [{ attachments: [{ id: 42, name: 'customSteps.md', contentType: 'text/markdown' }] }] },
+        {
+          name: 'Вложенный',
+          steps: [{ attachments: [{ id: 42, name: 'customSteps.md', contentType: 'text/markdown' }] }],
+        },
       ]),
       defaultProfile,
       depsR5(async (id) => (id === 42 ? '1. Настоящий сценарий' : ''), warns),
     );
-    expect(lines).toEqual([
-      '1. Обычный шаг',
-      '2. Вложенный',
-      '',
-      '    1. 1. Настоящий сценарий',
-    ]);
+    expect(lines).toEqual(['1. Обычный шаг', '2. Вложенный', '', '    1. 1. Настоящий сценарий']);
   });
 });
 

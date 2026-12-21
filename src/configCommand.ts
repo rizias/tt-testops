@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { resolveSettings, setNested } from './config.js';
+import { loadTimeouts, resolveSettings, setNested } from './config.js';
 import { ConfigError, StorageError, errorText } from './errors.js';
 import {
   commonConfigFile,
@@ -33,43 +33,49 @@ function createExclusive(path: string, content: string, mode?: number): boolean 
   }
 }
 
-export async function configInit(
-  profileName: string,
-  env: NodeJS.ProcessEnv,
-): Promise<{ created: string[] }> {
-  return withLock(stateDir(env), () => {
-    const created: string[] = [];
-    const common = commonConfigFile(env);
-    if (createExclusive(common, `${JSON.stringify({ profile: 'default' }, null, 2)}\n`)) {
-      created.push(common);
-    }
-    const profileDir = profileDirFor(profileName, env);
-    mkdirSync(profileDir, { recursive: true });
-    const { profileFile, credentialsFile } = filesForProfile(profileDir);
-    if (createExclusive(profileFile, `${JSON.stringify(defaultProfileJson(), null, 2)}\n`)) {
-      created.push(profileFile);
-    }
-    const secretMode = process.platform === 'win32' ? undefined : 0o600;
-    if (createExclusive(credentialsFile, `${JSON.stringify({}, null, 2)}\n`, secretMode)) {
-      created.push(credentialsFile);
-    }
-    return { created };
-  });
+export async function configInit(profileName: string, env: NodeJS.ProcessEnv): Promise<{ created: string[] }> {
+  return withLock(
+    stateDir(env),
+    () => {
+      const created: string[] = [];
+      const common = commonConfigFile(env);
+      if (createExclusive(common, `${JSON.stringify({ profile: 'default' }, null, 2)}\n`)) {
+        created.push(common);
+      }
+      const profileDir = profileDirFor(profileName, env);
+      mkdirSync(profileDir, { recursive: true });
+      const { profileFile, credentialsFile } = filesForProfile(profileDir);
+      if (createExclusive(profileFile, `${JSON.stringify(defaultProfileJson(), null, 2)}\n`)) {
+        created.push(profileFile);
+      }
+      const secretMode = process.platform === 'win32' ? undefined : 0o600;
+      if (createExclusive(credentialsFile, `${JSON.stringify({}, null, 2)}\n`, secretMode)) {
+        created.push(credentialsFile);
+      }
+      return { created };
+    },
+    undefined,
+    undefined,
+    loadTimeouts({ profile: profileName }, env, true).lockMs,
+  );
 }
 
-export async function configUse(
-  profileName: string,
-  env: NodeJS.ProcessEnv = process.env,
-): Promise<void> {
+export async function configUse(profileName: string, env: NodeJS.ProcessEnv = process.env): Promise<void> {
   const profileDir = profileDirFor(profileName, env);
   if (!existsSync(profileDir)) {
     throw new ConfigError(`Профиль «${profileName}» не найден: ${profileDir}`);
   }
-  await withLock(stateDir(env), () => {
-    const data = readCommonConfig(env) ?? {};
-    data.profile = profileName;
-    writeAtomic(stateDir(env), 'config.json', `${JSON.stringify(data, null, 2)}\n`);
-  });
+  await withLock(
+    stateDir(env),
+    () => {
+      const data = readCommonConfig(env) ?? {};
+      data.profile = profileName;
+      writeAtomic(stateDir(env), 'config.json', `${JSON.stringify(data, null, 2)}\n`);
+    },
+    undefined,
+    undefined,
+    loadTimeouts({ profile: profileName }, env).lockMs,
+  );
 }
 
 export interface ProfileListing {
@@ -159,8 +165,5 @@ export function renderConfigText(view: ConfigView): string {
 
 export function renderProfilesText(list: ProfileListing[]): string {
   if (!list.length) return 'Профилей нет.';
-  return list
-    .map((p) => `${p.current ? '*' : ' '} ${p.name}${p.description ? ` — ${p.description}` : ''}`)
-    .join('\n');
+  return list.map((p) => `${p.current ? '*' : ' '} ${p.name}${p.description ? ` — ${p.description}` : ''}`).join('\n');
 }
-

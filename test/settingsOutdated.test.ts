@@ -36,9 +36,13 @@ describe('блокировка каталога состояния', () => {
     mkdirSync(dir, { recursive: true });
     const release = await lockfile.lock(dir, { retries: 0 });
     let waited = false;
-    const pending = withLock(dir, () => 'сделано', () => {
-      waited = true;
-    });
+    const pending = withLock(
+      dir,
+      () => 'сделано',
+      () => {
+        waited = true;
+      },
+    );
     while (!waited) await new Promise((resolve) => setTimeout(resolve, 10));
     await release();
     expect(await pending).toBe('сделано');

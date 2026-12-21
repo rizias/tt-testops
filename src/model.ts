@@ -131,13 +131,13 @@ export type StepOrigin = 'editor' | 'text';
 
 export type StepExtra =
   | { kind: 'link'; markdown: string }
-  | { kind: 'text'; text: string }
+  | { kind: 'text'; text: string; csv?: 'expanded' | 'preview' }
   | { kind: 'lost'; id: number }
-  | { kind: 'file'; markdown: string };
+  | { kind: 'file'; markdown: string; download?: { key: number; name: string } };
 
 export type StepExpected =
-  | { kind: 'items'; items: ScenarioStep[] }
-  | { kind: 'text'; text: string; rich: RichNode | null };
+  | { kind: 'items'; items: ScenarioStep[]; extras?: StepExtra[] }
+  | { kind: 'text'; text: string; rich: RichNode | null; extras?: StepExtra[]; csv?: boolean };
 
 export interface ScenarioStep {
   origin: StepOrigin;
@@ -151,9 +151,9 @@ export interface ScenarioStep {
 }
 
 export type Scenario =
-  | { kind: 'steps'; steps: ScenarioStep[] }
-  | { kind: 'empty'; fetchError: boolean }
-  | { kind: 'autotest'; steps: ScenarioStep[] };
+  | { kind: 'steps'; steps: ScenarioStep[]; extras?: StepExtra[] }
+  | { kind: 'empty'; fetchError: boolean; extras?: StepExtra[] }
+  | { kind: 'autotest'; steps: ScenarioStep[]; extras?: StepExtra[] };
 
 export interface TestCaseAttribute {
   name: string;

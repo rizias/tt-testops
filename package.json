@@ -15,7 +15,7 @@
     "node": ">=22"
   },
   "bin": {
-    "tt-testops": "./dist/cli.js"
+    "tt-testops": "dist/cli.js"
   },
   "files": [
     "dist",
@@ -26,31 +26,37 @@
   ],
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
-    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "build": "npm run clean && tsc -p tsconfig.build.json && node scripts/copy-html-assets.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "lint": "eslint . --max-warnings 0",
     "knip": "knip",
-    "check": "npm run build && npm run typecheck && npm run lint && npm run knip && npm test",
+    "check": "npm run format:check && npm run build && npm run typecheck && npm run lint && npm run knip && npm test",
     "prepack": "npm run build",
     "prepublishOnly": "npm run check",
     "version": "node scripts/changelog-release.mjs && node scripts/skill-version.mjs"
   },
   "dependencies": {
+    "commonmark": "^0.31.2",
+    "csv-parse": "^7.0.3",
+    "markdown-table": "^3.1.0",
     "marked": "^18.0.11",
     "proper-lockfile": "^4.1.2",
     "update-notifier": "^7.3.1",
     "zod": "^4.5.4"
   },
   "devDependencies": {
+    "@stylistic/eslint-plugin": "^5.10.0",
     "@types/commonmark": "^0.27.10",
     "@types/node": "^22.20.1",
     "@types/proper-lockfile": "^4.1.4",
     "@types/update-notifier": "^6.0.8",
-    "commonmark": "^0.31.2",
     "eslint": "^10.9.1",
     "knip": "^6.34.0",
     "lefthook": "^2.1.12",
+    "prettier": "^3.9.10",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.69.0",
     "vitest": "^4.1.11"

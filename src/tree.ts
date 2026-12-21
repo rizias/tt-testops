@@ -18,8 +18,7 @@ export interface TreePick {
 
 export const shapeOf = (tree: ProjectTree): string => tree.fields.map((f) => f.name).join(' / ');
 
-const sameName = (left: string, right: string): boolean =>
-  left.trim().toLowerCase() === right.trim().toLowerCase();
+const sameName = (left: string, right: string): boolean => left.trim().toLowerCase() === right.trim().toLowerCase();
 
 function findTree(trees: ProjectTree[], choice: number | string): ProjectTree | null {
   const text = String(choice).trim();

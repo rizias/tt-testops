@@ -23,8 +23,7 @@ export async function fetchProjects(ctx: HttpContext): Promise<ServerProject[]> 
       totalPages?: number;
     };
     const list = data.content ?? [];
-    for (const p of list)
-      if (typeof p.id === 'number') out.push({ id: p.id, name: (p.name ?? '').trim() });
+    for (const p of list) if (typeof p.id === 'number') out.push({ id: p.id, name: (p.name ?? '').trim() });
     if (page + 1 >= (data.totalPages ?? 1) || !list.length) return out;
   }
 }
@@ -42,16 +41,12 @@ export async function fetchLayers(ctx: HttpContext): Promise<TestLayer[]> {
     };
     const list = data.content ?? [];
     for (const l of list)
-      if (typeof l.id === 'number' && typeof l.name === 'string')
-        out.push({ id: l.id, name: l.name.trim() });
+      if (typeof l.id === 'number' && typeof l.name === 'string') out.push({ id: l.id, name: l.name.trim() });
     if (page + 1 >= (data.totalPages ?? 1) || !list.length) return out;
   }
 }
 
-export async function fetchTrees(
-  ctx: HttpContext,
-  projectId: number,
-): Promise<ProjectTree[]> {
+export async function fetchTrees(ctx: HttpContext, projectId: number): Promise<ProjectTree[]> {
   const h = await ctx.authHeaders();
   const out: ProjectTree[] = [];
   for (let page = 0; ; page++) {

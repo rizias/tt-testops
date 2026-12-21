@@ -128,7 +128,6 @@ describe('config init', () => {
     expect(existsSync(join(h, '.tt-testops', 'profiles', 'stage', 'credentials.json'))).toBe(true);
   });
 
-
   it('права credentials.json равны 0600 на POSIX', () => {
     const h = newHome();
     run(['config', 'init'], envFor(h));

@@ -81,18 +81,12 @@ const rawWith = (links: RawLink[]) =>
 
 describe('адрес ссылки не теряется', () => {
   it('название и адрес доходят до кейса', () => {
-    const tc = normalizeCase(
-      rawWith([{ name: 'Задача', url: 'https://example.test/browse/A-1' }]),
-      defaultProfile,
-    );
+    const tc = normalizeCase(rawWith([{ name: 'Задача', url: 'https://example.test/browse/A-1' }]), defaultProfile);
     expect(tc.linkRefs).toEqual([{ name: 'Задача', url: 'https://example.test/browse/A-1' }]);
   });
 
   it('без названия названием служит адрес', () => {
-    const tc = normalizeCase(
-      rawWith([{ name: null, url: 'https://example.test/browse/A-2' }]),
-      defaultProfile,
-    );
+    const tc = normalizeCase(rawWith([{ name: null, url: 'https://example.test/browse/A-2' }]), defaultProfile);
     expect(tc.linkRefs[0]).toEqual({
       name: 'https://example.test/browse/A-2',
       url: 'https://example.test/browse/A-2',
@@ -166,7 +160,9 @@ describe('вид двумя колонками и уровни оглавлен�
   });
 
   it('уровни оглавления связаны направляющей', () => {
-    expect(page).toContain('.tocTree ul{list-style:none; margin:0; padding-left:14px; border-left');
+    expect(page).toMatch(
+      /\.tocTree ul\s*\{\s*list-style:\s*none;\s*margin:\s*0;\s*padding-left:\s*14px;\s*border-left/,
+    );
   });
 });
 
@@ -177,10 +173,7 @@ describe('постраничная выборка', () => {
     const client = {
       search: async () => [],
       fetchBatch: async (ids: number[]) =>
-        ids.map(
-          (id) =>
-            ({ overview: { id, projectId: 1 }, steps: null, comments: [] }) as unknown as never,
-        ),
+        ids.map((id) => ({ overview: { id, projectId: 1 }, steps: null, comments: [] }) as unknown as never),
       fetchAttachmentContent: async () => '',
       fetchCustomFields: async () => [],
     } as never as {

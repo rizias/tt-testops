@@ -34,8 +34,7 @@ const overviewOf = (id: number): RawOverview =>
     lastModifiedDate: 1000 + id,
   }) as RawOverview;
 
-const rawOf = (id: number): RawCase =>
-  ({ overview: overviewOf(id), steps: null, comments: [] }) as unknown as RawCase;
+const rawOf = (id: number): RawCase => ({ overview: overviewOf(id), steps: null, comments: [] }) as unknown as RawCase;
 
 const fakeClient = (lost: Map<number, string>): TestOpsClient =>
   ({
@@ -47,10 +46,8 @@ const fakeClient = (lost: Map<number, string>): TestOpsClient =>
       };
     },
     fetchBatch: async (ids: number[]) => ids.map(rawOf),
-    fetchCaseDetails: async (id: string) =>
-      WORLD[Number(id)] === undefined ? null : rawOf(Number(id)),
-    fetchOverview: async (id: string) =>
-      WORLD[Number(id)] === undefined ? null : overviewOf(Number(id)),
+    fetchCaseDetails: async (id: string) => (WORLD[Number(id)] === undefined ? null : rawOf(Number(id))),
+    fetchOverview: async (id: string) => (WORLD[Number(id)] === undefined ? null : overviewOf(Number(id))),
     fetchCaseFromOverview: async (ov: RawOverview) => rawOf(Number(ov.id)),
     fetchCustomFields: async () => [],
     fetchTrees: async () => [],

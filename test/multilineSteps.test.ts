@@ -49,7 +49,9 @@ describe('ожидаемый результат из нескольких пун
     } as unknown as RawStepData;
     const html = editorHtml([1], twoItems, defaultProfile);
     expect(html).toContain(
-      '<ol class="expList"><li data-n="1."><p class="para">- HTTP 200 OK.</p><p class="para">- Номер изменился</p></li><li data-n="2."><p class="para">еще шаг</p></li></ol>',
+      '<ol class="expList"><li data-n="1."><p class="para">- HTTP 200 OK.</p><p ' +
+        'class="para">- Номер изменился</p></li><li data-n="2."><p class="para">еще шаг</p>' +
+        '</li></ol>',
     );
   });
 });
@@ -73,11 +75,7 @@ describe('абзацы размеченного текста в HTML', () => {
       content: [
         {
           type: 'paragraph',
-          content: [
-            { type: 'text', text: 'первая' },
-            { type: 'hardBreak' },
-            { type: 'text', text: 'вторая' },
-          ],
+          content: [{ type: 'text', text: 'первая' }, { type: 'hardBreak' }, { type: 'text', text: 'вторая' }],
         },
       ],
     };
@@ -117,8 +115,7 @@ describe('многострочный ожидаемый результат ст�
   it('Markdown: подпись отдельной строкой, текст под ней с сохранённой вложенностью', async () => {
     const tc = await resolveToTestCase(legacy, defaultProfile, deps);
     expect(tc.scenarioLines).toEqual([
-      '1. Step 0',
-      '   Перейти на страницу',
+      '1. Перейти на страницу',
       '',
       '    **Ожидаемый результат:**',
       '',

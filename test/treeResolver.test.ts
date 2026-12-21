@@ -16,7 +16,8 @@ const resp = (status: number, body: unknown): PortResponse => ({
   text: async () => JSON.stringify(body),
 });
 
-const FAKE_JWT = `h.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}.s`;
+const FAKE_JWT =
+  'h.' + `${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}` + '.s';
 
 const cfg: AppConfig = {
   baseUrl: 'https://x.test',

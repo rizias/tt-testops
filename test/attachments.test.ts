@@ -70,9 +70,7 @@ const legacyCase = (steps: unknown): RawCase =>
 
 describe('вложение общего шага', () => {
   it('запрашивается по своему адресу, а не по адресу обычного', async () => {
-    const port = new RecordingPort(() =>
-      resp(200, { content: [], id: 1, projectId: 1, hasManualScenario: false }),
-    );
+    const port = new RecordingPort(() => resp(200, { content: [], id: 1, projectId: 1, hasManualScenario: false }));
     await new TestOpsClient(cfg, port).fetchAttachment(9, true);
     expect(port.urls.some((u) => u.includes('/api/sharedstep/attachment/9/content'))).toBe(true);
     expect(port.urls.some((u) => u.includes('/api/testcase/attachment/9/content'))).toBe(false);
@@ -176,9 +174,9 @@ describe('адрес вложения без markdown-обёртки', () => {
 
   it('в html-атрибуте тоже', async () => {
     const { absolutizeImages } = await import('../src/contentResolver.js');
-    expect(
-      absolutizeImages('<img src="/api/testcase/attachment/42/content">', 'https://ts.example'),
-    ).toContain('src="https://ts.example/api/testcase/attachment/42/content"');
+    expect(absolutizeImages('<img src="/api/testcase/attachment/42/content">', 'https://ts.example')).toContain(
+      'src="https://ts.example/api/testcase/attachment/42/content"',
+    );
   });
 
   it('уже полный адрес не удваивается', async () => {

@@ -4,11 +4,7 @@ export interface DiagnosisContext {
   fetchCustomFields: (projectId: number) => Promise<CustomField[]>;
 }
 
-export async function explainRejectedQuery(
-  ctx: DiagnosisContext,
-  rql: string,
-  projectId: number,
-): Promise<string> {
+export async function explainRejectedQuery(ctx: DiagnosisContext, rql: string, projectId: number): Promise<string> {
   const lines = [
     'TestOps не разобрал запрос: синтаксис AQL неверен.',
     `Запрос: ${rql}`,

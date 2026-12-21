@@ -250,8 +250,7 @@ describe('ответ 401 при выгрузке по идентификатор
     const reported: Array<string | number> = [];
     const port = new RecordingPort((url) => {
       if (url.includes('/api/testcase/2/overview')) return resp(403, {});
-      if (url.includes('/api/testcase/1/overview'))
-        return resp(200, { id: 1, projectId: 1, hasManualScenario: false });
+      if (url.includes('/api/testcase/1/overview')) return resp(200, { id: 1, projectId: 1, hasManualScenario: false });
       return resp(200, { content: [], totalPages: 1 });
     });
     const client = new TestOpsClient(cfgR9, port, (m) => warnings.push(m));

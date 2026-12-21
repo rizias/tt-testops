@@ -15,7 +15,8 @@ const resp = (status: number, body: unknown): PortResponse => ({
   text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
 });
 
-const fakeJwt = `h.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}.s`;
+const fakeJwt =
+  'h.' + `${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}` + '.s';
 
 class MockPort implements TestOpsPort {
   calls: string[] = [];
@@ -97,9 +98,7 @@ describe('TestOpsClient', () => {
       }
     })();
     const warnings: string[] = [];
-    const out = await new TestOpsClient(cfg, port, (m) =>
-      warnings.push(m),
-    ).fetchBatch([1]);
+    const out = await new TestOpsClient(cfg, port, (m) => warnings.push(m)).fetchBatch([1]);
     expect(out).toEqual([]);
     expect(warnings.join(' ')).toContain('кейс 1');
     expect(warnings.join(' ')).toMatch(/503|сервер/);
@@ -115,9 +114,7 @@ describe('TestOpsClient', () => {
       }
     })();
     const warnings: string[] = [];
-    await expect(
-      new TestOpsClient(cfg, port, (m) => warnings.push(m)).fetchBatch([1]),
-    ).rejects.toThrow();
+    await expect(new TestOpsClient(cfg, port, (m) => warnings.push(m)).fetchBatch([1])).rejects.toThrow();
     expect(warnings).toEqual([]);
   });
 });

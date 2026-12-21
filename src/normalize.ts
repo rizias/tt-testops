@@ -61,14 +61,13 @@ function extractLinkRefs(links: RawLink[] | undefined): CaseLink[] {
 }
 
 function extractIssues(ov: RawOverview): CaseIssue[] {
-  return (ov.issues ?? [])
-    .map((i) => ({
-      key: i.displayName ?? i.name ?? '',
-      summary: i.summary ?? '',
-      status: i.status ?? '',
-      closed: i.closed === true,
-      url: i.url ?? '',
-    }));
+  return (ov.issues ?? []).map((i) => ({
+    key: i.displayName ?? i.name ?? '',
+    summary: i.summary ?? '',
+    status: i.status ?? '',
+    closed: i.closed === true,
+    url: i.url ?? '',
+  }));
 }
 
 function extractPeople(ov: RawOverview): CasePerson[] {
@@ -76,13 +75,12 @@ function extractPeople(ov: RawOverview): CasePerson[] {
 }
 
 function extractRelations(raw: RawCase): CaseRelation[] {
-  return (raw.relations ?? [])
-    .map((r) => ({
-      id: r.target?.id === undefined ? '' : String(r.target.id),
-      name: r.target?.name ?? '',
-      kind: r.type ?? '',
-      projectId: typeof r.target?.projectId === 'number' ? r.target.projectId : null,
-    }));
+  return (raw.relations ?? []).map((r) => ({
+    id: r.target?.id === undefined ? '' : String(r.target.id),
+    name: r.target?.name ?? '',
+    kind: r.type ?? '',
+    projectId: typeof r.target?.projectId === 'number' ? r.target.projectId : null,
+  }));
 }
 
 function extractLayer(ov: RawOverview): string {
@@ -104,13 +102,27 @@ function detectScenario(raw: RawCase): ResolvedScenario {
   return runOrEmpty(raw);
 }
 
-export function normalizeCase(
+export function caseMetadata(
   raw: RawCase,
   profile: FormatProfile,
   tree: ProjectTree | null = null,
-): TestCase {
+): Pick<
+  TestCase,
+  | 'id'
+  | 'name'
+  | 'projectId'
+  | 'path'
+  | 'status'
+  | 'automated'
+  | 'layer'
+  | 'tags'
+  | 'linkRefs'
+  | 'issues'
+  | 'people'
+  | 'relatedCases'
+  | 'attributes'
+> {
   const ov = raw.overview;
-  const { source, scenario } = detectScenario(raw);
   const { path, attributes } = extractFields(ov, profile, tree);
 
   return {
@@ -127,6 +139,14 @@ export function normalizeCase(
     people: extractPeople(ov),
     relatedCases: extractRelations(raw),
     attributes,
+  };
+}
+
+export function normalizeCase(raw: RawCase, profile: FormatProfile, tree: ProjectTree | null = null): TestCase {
+  const ov = raw.overview;
+  const { source, scenario } = detectScenario(raw);
+  return {
+    ...caseMetadata(raw, profile, tree),
     isLegacy: isLegacySource(source, raw),
     description: cleanText(ov.description),
     precondition: cleanText(ov.precondition),

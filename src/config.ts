@@ -15,6 +15,7 @@ export interface AppConfig {
   profileDir: string;
   profileFile?: string;
   formatFile?: string;
+  timeouts?: { idleMs: number; lockMs: number };
 }
 
 export interface FieldResolution {
@@ -103,6 +104,9 @@ function validateFileValue(field: SettingsField, value: unknown, filePath: strin
     if (typeof value !== 'number' || !Number.isFinite(value)) {
       throw new ConfigError(`Поле ${field.path} должно быть числом: ${filePath}`);
     }
+    if (field.min !== undefined && (!Number.isInteger(value) || value < field.min || value > (field.max ?? Infinity))) {
+      throw new ConfigError(`Поле ${field.path}: нужно целое число от ${field.min} до ${field.max}: ${filePath}`);
+    }
   } else if (field.type === 'string' && typeof value !== 'string') {
     throw new ConfigError(`Поле ${field.path} должно быть строкой: ${filePath}`);
   }
@@ -120,7 +124,14 @@ function asTreeMap(value: unknown, filePath: string): Record<string, number | st
     const valid = (typeof v === 'number' && Number.isInteger(v)) || (typeof v === 'string' && v.trim() !== '');
     if (!valid) {
       throw new ConfigError(
-        `Поле trees.${k} в ${filePath}: нужно название дерева разделов, его идентификатор или "none". Названия деревьев покажет tt-testops trees --project ${k}.`,
+        'Поле trees.' +
+          `${k}` +
+          ' в ' +
+          `${filePath}` +
+          ': нужно название дерева разделов, его идентификатор или "none". Названия деревьев ' +
+          'покажет tt-testops trees --project ' +
+          `${k}` +
+          '.',
       );
     }
     out[k] = v as number | string;
@@ -137,6 +148,7 @@ export function resolveField(
   if (field.envVar !== undefined && env[field.envVar] !== undefined) {
     const raw = env[field.envVar] as string;
     const value = field.type === 'number' ? numberFromEnv(field, raw) : raw;
+    validateFileValue(field, value, field.envVar);
     return { field, value, source: 'env', filePath };
   }
   const fromFile = fileData ? getByPath(fileData, field.path) : undefined;
@@ -189,10 +201,28 @@ export function fieldValue(resolutions: FieldResolution[], key: string): FieldRe
   return found;
 }
 
-export function loadConfig(
+export function loadTimeouts(
   flags: ProfileFlags = {},
   env: NodeJS.ProcessEnv = process.env,
-): AppConfig {
+  allowMissing = false,
+): { idleMs: number; lockMs: number } {
+  let profileFile: string | undefined;
+  try {
+    profileFile = resolveProfile(flags, env).profileFile;
+  } catch (error) {
+    if (!allowMissing) throw error;
+  }
+  const data = profileFile ? readJson(profileFile, 'Файл profile.json') : null;
+  const resolutions = ['idleTimeoutMs', 'lockTimeoutMs'].map((key) =>
+    resolveField(fieldByKey(key), data, profileFile ?? 'profile.json', env),
+  );
+  return {
+    idleMs: fieldValue(resolutions, 'idleTimeoutMs').value as number,
+    lockMs: fieldValue(resolutions, 'lockTimeoutMs').value as number,
+  };
+}
+
+export function loadConfig(flags: ProfileFlags = {}, env: NodeJS.ProcessEnv = process.env): AppConfig {
   const { selection, resolutions } = resolveSettings(flags, env);
   const get = (key: string): FieldResolution => fieldValue(resolutions, key);
 
@@ -206,6 +236,7 @@ export function loadConfig(
     profileDir: selection.profileDir,
     profileFile: selection.profileFile,
     formatFile: get('formatFile').value as string | undefined,
+    timeouts: { idleMs: get('idleTimeoutMs').value as number, lockMs: get('lockTimeoutMs').value as number },
   };
 }
 

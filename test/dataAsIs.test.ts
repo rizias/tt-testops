@@ -18,7 +18,8 @@ const resp = (status: number, body: unknown): PortResponse => ({
   text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
 });
 
-const fakeJwt = `h.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}.s`;
+const fakeJwt =
+  'h.' + `${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}` + '.s';
 
 const cfg: AppConfig = {
   baseUrl: 'https://x.test',
@@ -60,10 +61,7 @@ describe('справочники берутся по всем страницам
   });
 
   it('значения поля по тексту: обе страницы запрошены, все значения в ответе', async () => {
-    const port = new PagedPort([
-      [{ name: 'Альфа', testCasesCount: 1 }],
-      [{ name: 'Бета', testCasesCount: 5 }],
-    ]);
+    const port = new PagedPort([[{ name: 'Альфа', testCasesCount: 1 }], [{ name: 'Бета', testCasesCount: 5 }]]);
     const values = await new TestOpsClient(cfg, port).searchFieldValues(1, 10, 'а');
     expect(values).toEqual([
       { name: 'Бета', testCasesCount: 5 },
@@ -98,18 +96,23 @@ describe('комментарий: дата со временем как приш
   const raw = rawCase({}, { comments: [{ id: 1, firstName: 'Анна', body: 'текст', createdDate: COMMENT_MS }] });
 
   it('в Markdown автор и дата со временем', () => {
-    expect(renderCase(normalizeCase(raw, defaultProfile), defaultProfile)).toContain(
-      `**Анна · ${COMMENT_AT}**`,
-    );
+    expect(renderCase(normalizeCase(raw, defaultProfile), defaultProfile)).toContain(`**Анна · ${COMMENT_AT}**`);
   });
 
   it('на странице автор и дата со временем', () => {
-    const page = renderCaseHtml({ tc: normalizeCase(raw, defaultProfile), state: 'current' }, defaultProfile, new Map());
+    const page = renderCaseHtml(
+      { tc: normalizeCase(raw, defaultProfile), state: 'current' },
+      defaultProfile,
+      new Map(),
+    );
     expect(page).toContain(`Анна · ${COMMENT_AT}`);
   });
 
   it('автор без имени выводится пустым, без подстановки', () => {
-    const tc = normalizeCase(rawCase({}, { comments: [{ id: 2, body: 'x', createdDate: COMMENT_MS }] }), defaultProfile);
+    const tc = normalizeCase(
+      rawCase({}, { comments: [{ id: 2, body: 'x', createdDate: COMMENT_MS }] }),
+      defaultProfile,
+    );
     expect(renderCase(tc, defaultProfile)).toContain(`\n**${COMMENT_AT}**\n\nx`);
   });
 });
@@ -134,7 +137,12 @@ describe('записи кейса не отбрасываются из-за пу
   });
 
   it('HTML: строки без значения нет, задача — по summary, связь без номера — без ссылки', () => {
-    const page = renderCaseHtml({ tc: normalizeCase(raw, defaultProfile), state: 'current' }, defaultProfile, new Map(), 'https://x.test');
+    const page = renderCaseHtml(
+      { tc: normalizeCase(raw, defaultProfile), state: 'current' },
+      defaultProfile,
+      new Map(),
+      'https://x.test',
+    );
     expect(page).not.toContain('<dt>Поле</dt>');
     expect(page).toContain('<div class="rel">без ключа и адреса</div>');
     expect(page).toContain('<div class="rel rel_case"><span class="pill">related</span>без номера</div>');
@@ -162,7 +170,14 @@ describe('сценарий из одних пустых шагов редакт�
 describe('пустое имя кейса выводится пустым', () => {
   it('в сводке пачки нет подстановки', () => {
     const raw = rawCase({ name: undefined });
-    const out = renderBatch([raw], defaultProfile, 'https://x.test', [normalizeCase(raw, defaultProfile)], () => null, {});
+    const out = renderBatch(
+      [raw],
+      defaultProfile,
+      'https://x.test',
+      [normalizeCase(raw, defaultProfile)],
+      () => null,
+      {},
+    );
     expect(out).toContain('- [**7**](https://x.test/project/1/test-cases/7)\n');
     expect(out).not.toContain('No Name');
   });

@@ -1,13 +1,13 @@
+import { scenarioBlocks, type NumberedStep } from './scenarioBlocks.js';
+import { markdownCsv } from './markdownCsv.js';
 import type { RichNode, Scenario, ScenarioStep, StepExpected, StepExtra } from './model.js';
 import type { FormatProfile } from './profile.js';
 
 export const lostMark = (attachmentId: number): string => `_вложение ${attachmentId} недоступно_`;
 
-export const stepMarker = (p: FormatProfile, n: number): string =>
-  p.steps.numbered ? `${n}. ` : '- ';
+export const stepMarker = (p: FormatProfile, n: number): string => (p.steps.numbered ? `${n}. ` : '- ');
 
-const expectedMarker = (p: FormatProfile, n: number): string =>
-  p.steps.numbered ? `${n}) ` : '* ';
+const expectedMarker = (p: FormatProfile, n: number): string => (p.steps.numbered ? `${n}) ` : '* ');
 
 export function textBlock(text: string): string[] {
   const lines = text.split('\n');
@@ -22,16 +22,22 @@ function contFor(marker: string, p: FormatProfile): string {
   return marker.length <= unit.length ? unit : unit + ' '.repeat(marker.length - unit.length);
 }
 
-function extraLines(extra: StepExtra): string[] {
-  if (extra.kind === 'text') return textBlock(extra.text);
-  if (extra.kind === 'lost') return [lostMark(extra.id)];
-  return [extra.markdown];
+function withExtras(lines: string[], extras: StepExtra[], indent = ''): string[] {
+  const append = (line: string) => lines.push(line ? indent + line : '');
+  for (const extra of extras) {
+    if (extra.kind === 'text' && extra.csv) {
+      const table = markdownCsv(extra.text);
+      if (!table.length) continue;
+      if (lines.at(-1)) lines.push('');
+      table.forEach(append);
+      lines.push('');
+    } else if (extra.kind === 'text') textBlock(extra.text).forEach(append);
+    else append(extra.kind === 'lost' ? lostMark(extra.id) : extra.markdown);
+  }
+  return lines;
 }
 
-const bodyLines = (step: ScenarioStep): string[] => [...textBlock(step.text), ...step.extras.flatMap(extraLines)];
-
-function expectedTextBody(text: string, at: string, p: FormatProfile): string[] {
-  const lines = textBlock(text);
+function expectedTextBody(lines: string[], at: string, p: FormatProfile): string[] {
   if (lines.length <= 1) {
     const single = lines[0] ?? '';
     return [`${at}${p.steps.expectedInline.replace('{text}', () => single)}`];
@@ -42,10 +48,8 @@ function expectedTextBody(text: string, at: string, p: FormatProfile): string[] 
   return [`${at}${before.trimEnd()}`, '', ...body, ...tail];
 }
 
-function ownLines(step: ScenarioStep, p: FormatProfile, at: string, marker: string): string[] {
-  if (step.shared)
-    return [`${at}${marker}${p.steps.sharedStep.replace('{name}', () => step.text)}`];
-  const [first, ...rest] = bodyLines(step);
+function ownLines(lines: string[], at: string, marker: string): string[] {
+  const [first, ...rest] = lines;
   const cont = ' '.repeat(marker.length);
   const head = first ? `${at}${marker}${first}` : `${at}${marker}`.trimEnd();
   return [head, ...rest.map((line) => (line ? `${at}${cont}${line}` : ''))];
@@ -53,8 +57,12 @@ function ownLines(step: ScenarioStep, p: FormatProfile, at: string, marker: stri
 
 function expectedBody(expected: StepExpected | null, p: FormatProfile, at: string): string[] {
   if (!expected) return [];
-  if (expected.kind === 'text') return expectedTextBody(expected.text, at, p);
-  return [`${at}${p.steps.expectedBlock}`, '', ...stepLines(expected.items, p, at, expectedMarker)];
+  const lines =
+    expected.kind === 'items'
+      ? [`${at}${p.steps.expectedBlock}`, '', ...stepLines(expected.items, p, at, expectedMarker)]
+      : expectedTextBody(expected.csv ? markdownCsv(expected.text) : textBlock(expected.text), at, p);
+  if (expected.kind === 'text' && expected.csv) lines.push('');
+  return withExtras(lines, expected.extras ?? [], at);
 }
 
 function tailLines(blocks: string[][], leadsWithContent: boolean): string[] {
@@ -64,41 +72,46 @@ function tailLines(blocks: string[][], leadsWithContent: boolean): string[] {
 }
 
 function stepLines(
-  steps: ScenarioStep[],
+  source: Scenario | ScenarioStep[],
   p: FormatProfile,
   indent: string,
   markerOf: (p: FormatProfile, n: number) => string,
 ): string[] {
-  let n = 0;
-  return steps.flatMap((step) => {
-    if (step.bare) return stepLines(step.children, p, indent, markerOf);
-    n += 1;
-    const marker = markerOf(p, n);
-    const childAt = indent + contFor(marker, p);
-    const hasOwnContent = step.shared || bodyLines(step).length > 0;
-    const tail = tailLines(
-      [
-        expectedBody(step.expected, p, childAt),
-        step.children.length ? stepLines(step.children, p, childAt, stepMarker) : [],
-      ],
-      hasOwnContent,
-    );
-    return [...ownLines(step, p, indent, marker), ...tail];
-  });
+  const blocks = scenarioBlocks(source).map((block) =>
+    block.kind === 'extras'
+      ? withExtras([], block.extras, indent)
+      : block.items.flatMap((item) => stepBody(item, p, indent, markerOf(p, item.number))),
+  );
+  return tailLines(blocks, false);
+}
+
+function stepBody({ step }: NumberedStep, p: FormatProfile, indent: string, marker: string): string[] {
+  const childAt = indent + contFor(marker, p);
+  const title = step.shared ? [p.steps.sharedStep.replace('{name}', () => step.text)] : textBlock(step.text);
+  const body = withExtras(title, step.extras);
+  const tail = tailLines(
+    [
+      expectedBody(step.expected, p, childAt),
+      step.children.length ? stepLines(step.children, p, childAt, stepMarker) : [],
+    ],
+    body.length > 0,
+  );
+  return [...ownLines(body, indent, marker), ...tail];
 }
 
 function expectedHasContent(expected: StepExpected | null): boolean {
   if (!expected) return false;
-  return expected.kind === 'text' ? expected.text.trim() !== '' : stepsHaveContent(expected.items);
+  return (
+    !!expected.extras?.length ||
+    (expected.kind === 'text' ? expected.text.trim() !== '' : stepsHaveContent(expected.items))
+  );
 }
 
 const RICH_LEAVES = new Set(['image', 'parameter']);
 
 const richHasContent = (node: RichNode | null | undefined): boolean =>
   !!node &&
-  ((node.text ?? '').trim() !== '' ||
-    RICH_LEAVES.has(node.type ?? '') ||
-    (node.content ?? []).some(richHasContent));
+  ((node.text ?? '').trim() !== '' || RICH_LEAVES.has(node.type ?? '') || (node.content ?? []).some(richHasContent));
 
 const stepHasContent = (step: ScenarioStep): boolean =>
   step.text.trim() !== '' ||
@@ -112,13 +125,11 @@ export function stepsHaveContent(steps: ScenarioStep[]): boolean {
 }
 
 export function scenarioLines(scenario: Scenario, p: FormatProfile): string[] {
+  const lines = stepLines(scenario, p, '', stepMarker);
   if (scenario.kind === 'empty') {
-    return scenario.fetchError
-      ? [p.warnings.emptyScenario, '', p.warnings.stepsFetchError]
-      : [p.warnings.emptyScenario];
+    const warnings = [p.warnings.emptyScenario];
+    if (scenario.fetchError) warnings.push('', p.warnings.stepsFetchError);
+    return [...warnings, ...tailLines([lines], true)];
   }
-  if (scenario.kind === 'autotest') {
-    return [p.warnings.autotestScenario, ...stepLines(scenario.steps, p, '', stepMarker)];
-  }
-  return stepLines(scenario.steps, p, '', stepMarker);
+  return scenario.kind === 'autotest' ? [p.warnings.autotestScenario, ...lines] : lines;
 }

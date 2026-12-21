@@ -85,7 +85,6 @@ describe('снимок вывода Markdown', () => {
     const nested = scenario.split('\n')[2] ?? '';
     expect(nested).toBe('    1. Проскроллить вниз');
   });
-
 });
 
 const rawOf = (id: number, name: string): RawCase =>
@@ -117,9 +116,7 @@ const deps = { fetchAttachment: async () => '', baseUrl: 'https://ts.example' };
 describe('снимок вывода пачки', () => {
   it('вывод двух кейсов совпадает с замороженным образцом байт в байт', async () => {
     const cases = [rawOf(10001, 'Первый кейс'), rawOf(10002, 'Второй кейс')];
-    const resolved = await Promise.all(
-      cases.map((raw) => resolveToTestCase(raw, defaultProfile, deps)),
-    );
+    const resolved = await Promise.all(cases.map((raw) => resolveToTestCase(raw, defaultProfile, deps)));
     const out = renderBatch(cases, defaultProfile, deps.baseUrl, resolved, () => null, {});
     expect(out).toBe(
       [

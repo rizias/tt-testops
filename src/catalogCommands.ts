@@ -7,16 +7,13 @@ export const CATALOG_COMMANDS = ['fields', 'trees', 'projects', 'count'];
 const num = (n: number): string => String(n).padStart(6);
 
 function valueLines(values: CustomFieldValue[]): string {
-  return (
-    values.map((v) => `${num(v.testCasesCount)}  ${v.name}`).join('\n') || 'У поля нет значений.'
-  );
+  return values.map((v) => `${num(v.testCasesCount)}  ${v.name}`).join('\n') || 'У поля нет значений.';
 }
 
 async function fieldsOutput(gw: Gateway, f: Flags): Promise<string> {
   const project = f.projects[0];
   if (f.find !== undefined) {
-    if (!f.find.trim())
-      throw new Error('Флагу --find нужно слово для поиска, пустая строка не подходит.');
+    if (!f.find.trim()) throw new Error('Флагу --find нужно слово для поиска, пустая строка не подходит.');
     const found = await gw.findValues(f.find, project);
     if (!found.length) {
       return `«${f.find}» не встречается ни в значениях полей, ни в слоях проекта ${gw.projectIdOf(project)}.`;
@@ -51,22 +48,38 @@ async function treesOutput(gw: Gateway, f: Flags): Promise<string> {
   const lines = trees.map((t) => {
     const mark = working && working.id === t.id ? ' ← рабочее' : '';
     const fields = t.fields.map((x) => x.name).join(' / ');
-    return `  «${t.name}»${mark} — идентификатор ${t.id}\n        уровни: ${fields}\n        выбрать: --tree "${t.name}"  либо  "trees": { "${project}": "${t.name}" } в profile.json`;
+    return (
+      '  «' +
+      `${t.name}` +
+      '»' +
+      `${mark}` +
+      ' — идентификатор ' +
+      `${t.id}` +
+      '\n        уровни: ' +
+      `${fields}` +
+      '\n        выбрать: --tree "' +
+      `${t.name}` +
+      '"  либо  "trees": { "' +
+      `${project}` +
+      '": "' +
+      `${t.name}` +
+      '" } в profile.json'
+    );
   });
   return [`Деревья проекта ${project}:`, ...lines].join('\n');
 }
 
 async function projectsOutput(gw: Gateway): Promise<string> {
   const r = await gw.projects();
-  const mark = (onServer: boolean | null) =>
-    onServer === null ? '?' : onServer ? 'есть' : 'НЕТ на сервере';
+  const mark = (onServer: boolean | null) => (onServer === null ? '?' : onServer ? 'есть' : 'НЕТ на сервере');
   const lines = ['Согласованный список (из конфигурации):'];
-  for (const p of r.agreed)
-    lines.push(`  ${String(p.id).padStart(4)}  ${p.name} — ${mark(p.onServer)}`);
+  for (const p of r.agreed) lines.push(`  ${String(p.id).padStart(4)}  ${p.name} — ${mark(p.onServer)}`);
   if (!r.serverReachable) {
     lines.push(
       '',
-      `Сверить с сервером не удалось (${r.serverError ?? 'причина неизвестна'}) — показан только список из конфигурации.`,
+      'Сверить с сервером не удалось (' +
+        `${r.serverError ?? 'причина неизвестна'}` +
+        ') — показан только список из конфигурации.',
     );
   } else if (r.notInConfig.length) {
     lines.push('', 'Есть на сервере, но в конфигурацию не внесены:');

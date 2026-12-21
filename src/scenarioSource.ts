@@ -1,11 +1,4 @@
-import type {
-  RawCase,
-  RawOverview,
-  RawScenarioStep,
-  RawStepData,
-  Scenario,
-  ScenarioSource,
-} from './model.js';
+import type { RawCase, RawOverview, RawScenarioStep, RawStepData, Scenario, ScenarioSource } from './model.js';
 import { runSteps } from './runScenario.js';
 import { stepsHaveContent } from './scenarioMarkdown.js';
 import { buildEditorSteps } from './stepBuilder.js';

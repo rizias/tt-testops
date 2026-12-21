@@ -7,10 +7,22 @@ function filterRow(r: FilterRow): string {
   const link = r.url
     ? `<a class="ctl filterOpen" href="${escapeHtml(r.url)}" target="_blank" rel="noopener">Открыть в TestOps ↗</a>`
     : `<span class="filterMiss">${escapeHtml(LINK_TOO_LONG[0]?.toUpperCase() + LINK_TOO_LONG.slice(1))}</span>`;
-  return `<div class="filterRow"><div class="filterProject">${name}</div><div class="filterParts">${parts}</div><div class="filterLink">${link}</div></div>`;
+  return (
+    '<div class="filterRow"><div class="filterProject">' +
+    `${name}` +
+    '</div><div class="filterParts">' +
+    `${parts}` +
+    '</div><div class="filterLink">' +
+    `${link}` +
+    '</div></div>'
+  );
 }
 
 export function filterBlock(rows: FilterRow[]): string {
   if (!rows.length) return '';
-  return `<section class="block filterBlock" aria-label="Фильтр"><h3>Фильтр</h3>${rows.map(filterRow).join('')}</section>`;
+  return (
+    '<section class="block filterBlock" aria-label="Фильтр"><h3>Фильтр</h3>' +
+    `${rows.map(filterRow).join('')}` +
+    '</section>'
+  );
 }

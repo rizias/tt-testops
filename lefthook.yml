@@ -1,8 +1,11 @@
 pre-commit:
   parallel: true
   commands:
+    format:
+      glob: '*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,html,css,json,yml,yaml,md}'
+      run: npx prettier --check {staged_files}
     lint:
-      glob: "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
+      glob: '*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'
       run: npx eslint --max-warnings 0 {staged_files}
     secrets:
       run: node scripts/gitleaks-if-present.mjs

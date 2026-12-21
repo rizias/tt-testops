@@ -59,13 +59,7 @@ describe('кейс отдаётся вместе с вложениями', () =>
   } as unknown as TestOpsClient;
 
   it('файлы кладутся в указанный каталог, пути возвращаются', async () => {
-    const gw = new Gateway(
-      cfg,
-      client,
-      undefined,
-      new AttachmentStore(join(dir, 'profile')),
-      () => {},
-    );
+    const gw = new Gateway(cfg, client, undefined, new AttachmentStore(join(dir, 'profile')), () => {});
     const saved = await gw.saveAttachments('10001', join(dir, 'выгрузка'));
 
     expect(saved).toEqual([{ key: 555, path: join(dir, 'выгрузка', '555.png') }]);
@@ -77,7 +71,9 @@ describe('кейс отдаётся вместе с вложениями', () =>
     const gw = new Gateway(cfg, client, undefined, store, () => {});
     const saved = await gw.saveAttachments('10001');
 
-    expect(saved).toEqual([{ key: 555, path: join(dir, 'profile', 'attachments', 'case-10001', '555.png') }]);
+    expect(saved).toEqual([
+      { key: 555, path: join(dir, 'profile', 'attachments', '55c8eb3f8a2d', 'case-10001', '555.png') },
+    ]);
   });
 
   it('кейса нет — ответа нет, каталог не создан', async () => {
@@ -85,13 +81,7 @@ describe('кейс отдаётся вместе с вложениями', () =>
       fetchOverview: async () => null,
       fetchTrees: async () => [],
     } as unknown as TestOpsClient;
-    const gw = new Gateway(
-      cfg,
-      missing,
-      undefined,
-      new AttachmentStore(join(dir, 'profile')),
-      () => {},
-    );
+    const gw = new Gateway(cfg, missing, undefined, new AttachmentStore(join(dir, 'profile')), () => {});
 
     expect(await gw.saveAttachments('404', join(dir, 'пусто'))).toBeNull();
     expect(readdirSync(dir)).not.toContain('пусто');

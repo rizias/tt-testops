@@ -1,14 +1,9 @@
+import { HtmlRenderer, Parser } from 'commonmark';
+import { marked } from 'marked';
 import { auditCase } from './audit.js';
 import { caseUrl, type PeopleNames } from './htmlCase.js';
-import type {
-  CaseAttachment,
-  CaseIssue,
-  CaseLink,
-  CasePerson,
-  CaseRelation,
-  RawCase,
-  TestCase,
-} from './model.js';
+import { canonicalMarkdown } from './markdownEscapes.js';
+import type { CaseAttachment, CaseIssue, CaseLink, CasePerson, CaseRelation, RawCase, TestCase } from './model.js';
 import type { FormatProfile, SectionKey } from './profile.js';
 import { attachmentKey } from './text.js';
 
@@ -32,7 +27,11 @@ function localAttachmentLinks(md: string, attachments: CaseAttachment[]): string
   const local = new Map(attachments.flatMap((a) => (a.path ? [[a.key, a.path] as const] : [])));
   return md.replace(ATTACHMENT_LINK, (whole, url: string, id: string) => {
     const path = local.get(attachmentKey(url, id));
-    return path === undefined ? whole : `](${mdLinkUrl(path.replace(/\\/g, '/'))} "${url}")`;
+    if (path === undefined) return whole;
+    const destination = path
+      .replace(/\\/g, '/')
+      .replace(/[%#?&()](?=[^/]*$)/g, (c) => '%' + c.charCodeAt(0).toString(16));
+    return `](${mdLinkUrl(destination)} "${url}")`;
   });
 }
 
@@ -78,21 +77,20 @@ function addressLine(tc: TestCase, p: FormatProfile, baseUrl: string): string[] 
 }
 
 function attributeLines(tc: TestCase, p: FormatProfile): string[] {
-  return tc.attributes.filter((a) => a.value !== '').map((a) => {
-    const name = a.name;
-    const value = codeSpan(a.value);
-    return p.meta.attributeLine.replace(/\{(name|value)\}/g, (_m, key: string) =>
-      key === 'name' ? name : value,
-    );
-  });
+  return tc.attributes
+    .filter((a) => a.value !== '')
+    .map((a) => {
+      const name = a.name;
+      const value = codeSpan(a.value);
+      return p.meta.attributeLine.replace(/\{(name|value)\}/g, (_m, key: string) => (key === 'name' ? name : value));
+    });
 }
 
 function peopleLines(tc: TestCase, p: FormatProfile, people: PeopleNames): string[] {
   const owners = tc.people.filter((m) => m.role.toLowerCase() === 'owner');
   const others = tc.people.filter((m) => m.role.toLowerCase() !== 'owner');
   const L: string[] = [];
-  if (owners.length)
-    L.push(`- **${p.meta.ownerLabel}:** ${owners.map((o) => personText(o, people)).join(', ')}`);
+  if (owners.length) L.push(`- **${p.meta.ownerLabel}:** ${owners.map((o) => personText(o, people)).join(', ')}`);
   if (others.length)
     L.push(`- **${p.meta.participantsLabel}:** ${others.map((o) => personText(o, people)).join(', ')}`);
   return L;
@@ -106,32 +104,40 @@ function headLines(
   people: PeopleNames,
 ): string[] {
   const L: string[] = [];
-  if (tc.projectId != null)
-    L.push(`- **${p.meta.projectLabel}:** ${codeSpan(projectName ?? String(tc.projectId))}`);
+  if (tc.projectId != null) L.push(`- **${p.meta.projectLabel}:** ${codeSpan(projectName ?? String(tc.projectId))}`);
   if (tc.path.length)
-    L.push(
-      `- **${p.meta.pathLabel}:** ${tc.path.map((s) => codeSpan(s)).join(p.meta.pathDisplaySep)}`,
-    );
+    L.push(`- **${p.meta.pathLabel}:** ${tc.path.map((s) => codeSpan(s)).join(p.meta.pathDisplaySep)}`);
   L.push(`- **${p.meta.statusLabel}:** ${codeSpan(tc.status)}`);
   if (tc.layer) L.push(`- **${p.meta.layerLabel}:** ${codeSpan(tc.layer)}`);
-  L.push(
-    `- **${p.meta.typeLabel}:** ${codeSpan(tc.automated ? p.meta.automatedValue : p.meta.manualValue)}`,
-  );
+  L.push(`- **${p.meta.typeLabel}:** ${codeSpan(tc.automated ? p.meta.automatedValue : p.meta.manualValue)}`);
   L.push(...peopleLines(tc, p, people));
-  if (tc.issues.length)
-    L.push(`- **${p.meta.issuesLabel}:** ${tc.issues.map(issueText).join(', ')}`);
-  if (tc.linkRefs.length)
-    L.push(
-      `- **${p.meta.linksLabel}:** ${tc.linkRefs.map(linkText).join(', ')}`,
-    );
+  if (tc.issues.length) L.push(`- **${p.meta.issuesLabel}:** ${tc.issues.map(issueText).join(', ')}`);
+  if (tc.linkRefs.length) L.push(`- **${p.meta.linksLabel}:** ${tc.linkRefs.map(linkText).join(', ')}`);
   if (tc.relatedCases.length)
-    L.push(
-      `- **${p.meta.relatedCasesLabel}:** ${tc.relatedCases.map((r) => relationText(r, tc, baseUrl)).join(', ')}`,
-    );
-  if (tc.tags.length)
-    L.push(`- **${p.meta.tagsLabel}:** ${tc.tags.map((t) => codeSpan(t)).join(', ')}`);
+    L.push(`- **${p.meta.relatedCasesLabel}:** ${tc.relatedCases.map((r) => relationText(r, tc, baseUrl)).join(', ')}`);
+  if (tc.tags.length) L.push(`- **${p.meta.tagsLabel}:** ${tc.tags.map((t) => codeSpan(t)).join(', ')}`);
   L.push(...attributeLines(tc, p));
   return L;
+}
+
+function renderDocument(render: (field: (text: string) => string) => string): string {
+  const original = render((text) => text);
+  if (!original.includes('\\')) return original;
+  const refs = new Set(original.includes(']:') ? Object.keys(marked.lexer(original).links) : []);
+  const candidate = render((text) => canonicalMarkdown(text, refs));
+  if (candidate === original) return original;
+  const html = (md: string) => new HtmlRenderer().render(new Parser().parse(md));
+  return html(candidate) === html(original) ? candidate : original;
+}
+
+function markdownFields(tc: TestCase, field: (text: string) => string): TestCase {
+  return {
+    ...tc,
+    description: field(tc.description),
+    precondition: field(tc.precondition),
+    expectedResult: field(tc.expectedResult),
+    comments: tc.comments.map((c) => ({ ...c, body: field(c.body) })),
+  };
 }
 
 export function renderCase(
@@ -141,6 +147,17 @@ export function renderCase(
   baseUrl = '',
   projectName: string | null = null,
   people: PeopleNames = {},
+): string {
+  return renderDocument((field) => caseMarkdown(markdownFields(tc, field), p, marks, baseUrl, projectName, people));
+}
+
+function caseMarkdown(
+  tc: TestCase,
+  p: FormatProfile,
+  marks: string[],
+  baseUrl: string,
+  projectName: string | null,
+  people: PeopleNames,
 ): string {
   const L: string[] = [];
   L.push(headerLine(tc));
@@ -164,10 +181,8 @@ function commentLines(tc: TestCase, p: FormatProfile, people: PeopleNames): stri
 }
 
 function sectionLines(key: SectionKey, tc: TestCase, p: FormatProfile, people: PeopleNames): string[] {
-  if (key === 'description')
-    return tc.description ? ['', p.sections.description, tc.description] : [];
-  if (key === 'precondition')
-    return tc.precondition ? ['', p.sections.precondition, tc.precondition] : [];
+  if (key === 'description') return tc.description ? ['', p.sections.description, tc.description] : [];
+  if (key === 'precondition') return tc.precondition ? ['', p.sections.precondition, tc.precondition] : [];
   if (key === 'scenario') return ['', p.sections.scenario, ...tc.scenarioLines, ''];
   if (key === 'comments') return commentLines(tc, p, people);
   return tc.expectedResult ? [p.sections.expectedResult, tc.expectedResult] : [];
@@ -182,7 +197,6 @@ export function renderBatch(
   people: PeopleNames,
 ): string {
   const summary: string[] = [p.batch.summaryHeading];
-  const details: string[] = [];
   let hasIssues = false;
   cases.forEach((raw, i) => {
     const ov = raw.overview;
@@ -197,11 +211,15 @@ export function renderBatch(
       summary.push(['-', id, ov.name].filter(Boolean).join(' '));
       for (const pr of problems) summary.push(`  - ${pr}`);
     }
-    details.push(renderCase(tc, p, [], baseUrl, projectName(tc.projectId), people));
   });
 
-  if (!p.showMarks) return details.join('\n');
   if (!hasIssues) summary.push(p.batch.noIssues);
   summary.push(`\n${p.batch.divider}\n`);
-  return [...summary, ...details].join('\n');
+  return renderDocument((field) => {
+    const details = cases.map((_, i) => {
+      const tc = resolved[i] as TestCase;
+      return caseMarkdown(markdownFields(tc, field), p, [], baseUrl, projectName(tc.projectId), people);
+    });
+    return (p.showMarks ? [...summary, ...details] : details).join('\n');
+  });
 }

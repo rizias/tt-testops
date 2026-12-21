@@ -11,6 +11,7 @@ import { listedIds } from './listedCases.js';
 
 let dir: string;
 let store: AttachmentStore;
+const BASE = 'https://x.test';
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'tt-store-'));
@@ -30,35 +31,35 @@ const rawCase = (id: number): RawCase =>
 
 describe('attachment files lie in the case directory', () => {
   it('round trips bytes under the given name', async () => {
-    const path = await store.putCaseFile('1', '7.png', Buffer.from([1, 2, 3]));
-    expect(path).toBe(join(dir, 'attachments', 'case-1', '7.png'));
-    expect(store.caseFileNames('1')).toEqual(['7.png']);
+    const path = await store.putCaseFile('1', '7.png', Buffer.from([1, 2, 3]), BASE);
+    expect(path).toBe(join(dir, 'attachments', '8d6ec6e48ccd', 'case-1', '7.png'));
+    expect(store.caseFileNames('1', BASE)).toEqual(['7.png']);
     expect([...readFileSync(path)]).toEqual([1, 2, 3]);
   });
 
   it('lists nothing for a case never stored', () => {
-    expect(store.caseFileNames('999')).toEqual([]);
+    expect(store.caseFileNames('999', BASE)).toEqual([]);
   });
 
   it('drops the named files only', async () => {
-    await store.putCaseFile('1', '7.png', Buffer.from([1]));
-    await store.putCaseFile('1', '8.png', Buffer.from([2]));
-    await store.dropCaseFiles('1', ['7.png']);
-    expect(store.caseFileNames('1')).toEqual(['8.png']);
+    await store.putCaseFile('1', '7.png', Buffer.from([1]), BASE);
+    await store.putCaseFile('1', '8.png', Buffer.from([2]), BASE);
+    await store.dropCaseFiles('1', ['7.png'], BASE);
+    expect(store.caseFileNames('1', BASE)).toEqual(['8.png']);
   });
 });
 
 describe('the store can be inspected and emptied', () => {
   it('counts attachment files and bytes', async () => {
-    await store.putCaseFile('1', '7.png', Buffer.alloc(2048));
-    await store.putCaseFile('2', '9.md', Buffer.alloc(100));
+    await store.putCaseFile('1', '7.png', Buffer.alloc(2048), BASE);
+    await store.putCaseFile('2', '9.md', Buffer.alloc(100), BASE);
     const s = store.stats();
     expect(s.files).toBe(2);
     expect(s.bytes).toBe(2148);
   });
 
   it('does not count sessions and trees as attachments', async () => {
-    await store.putCaseFile('1', '7.png', Buffer.alloc(100));
+    await store.putCaseFile('1', '7.png', Buffer.alloc(100), BASE);
     store.putSession('https://x.test', 'tok', { token: 'jwt', expiresAt: null });
     await store.putTrees('https://x.test', 1, []);
     expect(store.stats()).toEqual({ files: 1, bytes: 100, dir });
@@ -66,7 +67,7 @@ describe('the store can be inspected and emptied', () => {
 
   it('removes attachments, sessions and trees and keeps the rest of the profile', async () => {
     writeFileSync(join(dir, 'profile.json'), '{}');
-    await store.putCaseFile('1', '7.png', Buffer.alloc(2048));
+    await store.putCaseFile('1', '7.png', Buffer.alloc(2048), BASE);
     store.putSession('https://x.test', 'tok', { token: 'jwt', expiresAt: null });
     await store.putTrees('https://x.test', 1, []);
     await store.clear();
@@ -124,7 +125,8 @@ describe('данные кейса запрашиваются у сервера �
   it('gives the same result on a repeated call', async () => {
     const fetched: number[][] = [];
     const dates = { 1: 100, 2: 200 };
-    const md = () => new Gateway(cfg, countingClient(dates, fetched), undefined, store).getTestCasesList([{ rql: 'q' }]);
+    const md = () =>
+      new Gateway(cfg, countingClient(dates, fetched), undefined, store).getTestCasesList([{ rql: 'q' }]);
     const first = await md();
     const second = await md();
     expect(first).toContain('(ID: 1)');

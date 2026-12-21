@@ -74,13 +74,15 @@ function sourcesOfQueries(f: Flags): Source[] {
     ];
   }
 
-  const projectsFromLinks = queries.filter(
-    (query) => query.afterProject < 0 && query.project !== undefined,
-  ).length;
+  const projectsFromLinks = queries.filter((query) => query.afterProject < 0 && query.project !== undefined).length;
   const projectCount = f.projects.length + projectsFromLinks;
   if (projectCount !== queries.length) {
     throw new ConfigError(
-      `Проектов ${projectCount}, а запросов ${queries.length}. Либо один запрос на все проекты, либо по запросу на каждый проект.`,
+      'Проектов ' +
+        `${projectCount}` +
+        ', а запросов ' +
+        `${queries.length}` +
+        '. Либо один запрос на все проекты, либо по запросу на каждый проект.',
     );
   }
 
@@ -102,9 +104,7 @@ function sourcesOfQueries(f: Flags): Source[] {
 
   const orphan = f.projects.findIndex((_, index) => !used.has(index));
   if (orphan >= 0) {
-    throw new ConfigError(
-      `Проекту ${f.projects[orphan]} не досталось запроса. Допишите ему --rql или --rql-file.`,
-    );
+    throw new ConfigError(`Проекту ${f.projects[orphan]} не досталось запроса. Допишите ему --rql или --rql-file.`);
   }
   return sources;
 }

@@ -5,6 +5,7 @@ import { renderRich } from '../src/htmlRich.js';
 import { renderCaseHtml } from '../src/html.js';
 import type { RawCase, RichNode, TestCase } from '../src/model.js';
 import { defaultProfile } from '../src/profile.js';
+import { renderCase } from '../src/render.js';
 
 const deps = (bodies: Record<number, string | null> = {}): ResolveDeps => ({
   baseUrl: 'https://ts.example',
@@ -34,6 +35,41 @@ const legacyCase = (steps: unknown[], attachments: unknown[] = []): RawCase =>
   }) as unknown as RawCase;
 
 const md = (id: number, name: string) => ({ id, name, contentType: 'text/markdown' });
+
+const attachmentScenario = (name: string, children: boolean, paired = false): RawCase =>
+  editorCase(
+    {
+      1: {
+        body: 'Step 0',
+        bodyJson: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Step 0' }] }] },
+        ...(children ? { children: paired ? [2, 3, 4] : [2, 4] } : { attachmentId: 11, children: [4] }),
+        ...(paired ? {} : { expectedResultId: 3 }),
+      },
+      2: { attachmentId: 11 },
+      3: { attachmentId: 12 },
+      4: { body: 'Дочерний шаг' },
+    },
+    [1],
+    { attachments: { 11: md(11, name), 12: md(12, 'expected_0.md') } },
+  );
+
+const scenarioRepresentations: Array<[string, RawCase]> = [
+  ...['description_0.md', 'customSteps.md'].map((name): [string, RawCase] => [
+    `встроенные шаги, ${name}`,
+    legacyCase([
+      {
+        name: 'Step 0',
+        attachments: [md(11, name), md(12, 'expected_0.md')],
+        steps: [{ name: 'Дочерний шаг' }],
+      },
+    ]),
+  ]),
+  ['описание на узле', attachmentScenario('description_0.md', false)],
+  ['описание на дочернем узле', attachmentScenario('description_0.md', true)],
+  ['customSteps.md на узле', attachmentScenario('customSteps.md', false)],
+  ['customSteps.md на дочернем узле', attachmentScenario('customSteps.md', true)],
+  ['описание и результат на соседних узлах', attachmentScenario('description_0.md', true, true)],
+];
 
 describe('новый редактор', () => {
   it('вложение шага стоит внутри шага, ожидаемый результат — под шагом', async () => {
@@ -93,7 +129,40 @@ describe('новый редактор', () => {
 });
 
 describe('старый формат', () => {
-  it('описание списком — под именем шага, ожидаемый результат под ним', async () => {
+  it.each(scenarioRepresentations)('%s: единое представление сценария в Markdown и HTML', async (_name, raw) => {
+    const tc = await resolveToTestCase(
+      raw,
+      defaultProfile,
+      deps({
+        11: '**Открыть форму**\nПроверить кнопку',
+        12: '1. Форма открыта\n2. Кнопка доступна',
+      }),
+    );
+    expect(renderCase(tc, defaultProfile).split('### Сценарий\n')[1]).toBe(
+      [
+        '1. **Открыть форму**',
+        '   Проверить кнопку',
+        '',
+        '    **Ожидаемый результат:**',
+        '',
+        '    1. Форма открыта',
+        '    2. Кнопка доступна',
+        '',
+        '    1. Дочерний шаг',
+        '',
+      ].join('\n'),
+    );
+    const page = html(tc);
+    expect(page.slice(0, page.indexOf('</section>') + '</section>'.length)).toBe(
+      '<section class="block scenario"><h3>Сценарий</h3><div class="blockBody"><ol class="steps">' +
+        '<li data-n="1."><strong>Открыть форму</strong><br>Проверить кнопку' +
+        '<div class="exp"><div class="expLabel">Ожидаемый результат</div><div class="expItem">' +
+        '<ol><li>Форма открыта</li><li>Кнопка доступна</li></ol></div></div>' +
+        '<ol class="steps"><li data-n="1.">Дочерний шаг</li></ol></li></ol></div></section>',
+    );
+  });
+
+  it('описание списком заменяет имя шага, ожидаемый результат под ним', async () => {
     const raw = legacyCase([
       {
         name: 'Step 0',
@@ -107,8 +176,7 @@ describe('старый формат', () => {
       deps({ 21: '1. Выбрать клиента\n2. Нажать кнопку', 22: '1. Появилось сообщение\n2. Открылась страница' }),
     );
     expect(tc.scenarioLines).toEqual([
-      '1. Step 0',
-      '   1. Выбрать клиента',
+      '1. 1. Выбрать клиента',
       '   2. Нажать кнопку',
       '',
       '    **Ожидаемый результат:**',
@@ -119,23 +187,21 @@ describe('старый формат', () => {
     ]);
     const out = html(tc);
     expect(stepLists(out)).toBe(1);
-    expect(out).toContain('<li data-n="1.">Step 0<div class="stepExtra"><ol><li>Выбрать клиента</li><li>Нажать кнопку</li></ol>');
+    expect(out).toContain('<li data-n="1."><ol><li>Выбрать клиента</li><li>Нажать кнопку</li></ol>');
     expect(out).toContain('</div></div></li><li data-n="2.">Закрыть форму</li></ol>');
   });
 
-  it('многострочное описание — под именем шага', async () => {
+  it('многострочное описание заменяет имя шага', async () => {
     const raw = legacyCase([{ name: 'Step 0', attachments: [md(31, 'description_0.md')] }]);
     const tc = await resolveToTestCase(raw, defaultProfile, deps({ 31: 'первая\nвторая\nтретья' }));
     const out = html(tc);
     expect(stepLists(out)).toBe(1);
-    expect(out).toContain('<li data-n="1.">Step 0<div class="stepExtra">');
+    expect(out).toContain('<li data-n="1.">первая<br>вторая<br>третья');
     expect(out).toContain('первая<br>вторая<br>третья');
   });
 
   it('перенос автора внутри пункта виден, как в TestOps', async () => {
-    const raw = legacyCase([
-      { name: 'Step 0', attachments: [md(32, 'description_0.md'), md(33, 'expected_0.md')] },
-    ]);
+    const raw = legacyCase([{ name: 'Step 0', attachments: [md(32, 'description_0.md'), md(33, 'expected_0.md')] }]);
     const tc = await resolveToTestCase(
       raw,
       defaultProfile,
@@ -144,16 +210,29 @@ describe('старый формат', () => {
     expect(html(tc)).toContain('<li>Появилось сообщение &quot;Заявка<br>  отправлена&quot;</li>');
   });
 
-  it('маркированное описание — список под именем шага, номер как в Markdown', async () => {
-    const raw = legacyCase([
-      { name: 'Step 0', attachments: [md(41, 'description_0.md')] },
-      { name: 'Второй шаг' },
-    ]);
+  it('маркированное описание заменяет имя шага, номер как в Markdown', async () => {
+    const raw = legacyCase([{ name: 'Step 0', attachments: [md(41, 'description_0.md')] }, { name: 'Второй шаг' }]);
     const tc = await resolveToTestCase(raw, defaultProfile, deps({ 41: '- пункт один\n- пункт два' }));
-    expect(tc.scenarioLines).toEqual(['1. Step 0', '   - пункт один', '   - пункт два', '2. Второй шаг']);
+    expect(tc.scenarioLines).toEqual(['1. - пункт один', '   - пункт два', '2. Второй шаг']);
     const out = html(tc);
-    expect(out).toContain('<li data-n="1.">Step 0<div class="stepExtra"><ul><li>пункт один</li><li>пункт два</li></ul>');
+    expect(out).toContain('<li data-n="1."><ul><li>пункт один</li><li>пункт два</li></ul>');
     expect(out).toContain('<li data-n="2.">Второй шаг</li>');
+  });
+
+  it('CSV старого шага отображается таблицей со ссылкой в Markdown и таблицей в HTML', async () => {
+    const attachments = [{ id: 53, name: 'данные.csv', contentType: 'text/csv' }];
+    const raw = legacyCase([{ name: 'Шаг', attachments }]);
+    const tc = await resolveToTestCase(raw, defaultProfile, deps({ 53: 'Регион,Город\nЮг,"Берег, корпус 2"' }));
+    expect(tc.scenarioLines).toEqual([
+      '1. Шаг',
+      '',
+      '   | Регион | Город           |',
+      '   | ------ | --------------- |',
+      '   | Юг     | Берег, корпус 2 |',
+      '',
+      '   [данные.csv](https://ts.example/api/testcase/attachment/53/content)',
+    ]);
+    expect(html(tc)).toContain('<tr><td>Юг</td><td>Берег, корпус 2</td></tr>');
   });
 
   it('картинка, файл и потерянное вложение — внутри шага', async () => {
@@ -225,7 +304,6 @@ describe('старый формат', () => {
     const tc = await resolveToTestCase(raw, defaultProfile, deps());
     expect(html(tc)).toContain('<li data-n="1.">Шаг<div class="stepExtra"><em>вложение 92 недоступно</em></div></li>');
   });
-
 });
 
 describe('автотест и пустой сценарий', () => {
@@ -273,13 +351,9 @@ describe('ручной кейс, у которого единственный ш
     },
   } as unknown as RawCase;
 
-  it('показан шагами, как в TestOps, а пометка старого формата сохраняется', async () => {
+  it('содержимое заменяет служебный заголовок, а пометка старого формата сохраняется', async () => {
     const tc = await resolveToTestCase(raw, defaultProfile, deps({ 9: '1. Открыть\n2. Закрыть' }));
-    expect(tc.scenarioLines).toEqual([
-      '1. Scenario',
-      '   1. Открыть',
-      '   2. Закрыть',
-    ]);
+    expect(tc.scenarioLines).toEqual(['1. 1. Открыть', '   2. Закрыть']);
     expect(scenarioStateOf(tc, raw)).toBe('oldFormat');
   });
 });

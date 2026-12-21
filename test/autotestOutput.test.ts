@@ -24,7 +24,8 @@ const resp = (status: number, body: unknown): PortResponse => ({
   text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
 });
 
-const fakeJwt = `h.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}.s`;
+const fakeJwt =
+  'h.' + `${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}` + '.s';
 
 class MapPort implements TestOpsPort {
   calls: string[] = [];
@@ -136,9 +137,7 @@ describe('профиль без ключа autotestScenario', () => {
     try {
       const file = join(dir, 'format.json');
       writeFileSync(file, JSON.stringify({ steps: { numbered: true } }));
-      expect(loadProfile(file).warnings.autotestScenario).toBe(
-        '> ⚠️ **Нет шагов** (сценарий взят из автотеста)',
-      );
+      expect(loadProfile(file).warnings.autotestScenario).toBe('> ⚠️ **Нет шагов** (сценарий взят из автотеста)');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

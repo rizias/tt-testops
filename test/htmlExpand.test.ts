@@ -44,8 +44,9 @@ const html = renderBatchHtml(items, defaultProfile, assets, 'https://testops.tes
 
 describe('expand controls', () => {
   it('область действия кнопок названа словами', () => {
-    expect(html).toContain('data-act="open-all"');
-    expect(html).toContain('data-act="close-all"');
+    expect((html.match(/<button[^>]*data-act="toggle-all"/g) ?? []).length).toBe(1);
+    expect(html).not.toContain('data-act="open-all"');
+    expect(html).not.toContain('data-act="close-all"');
     expect(html).toContain('вся выгрузка:');
   });
 
@@ -53,7 +54,10 @@ describe('expand controls', () => {
     const groups = (html.match(/<details class="group"/g) ?? []).length;
 
     expect(groups).toBe(5);
-    expect((html.match(/data-act="collapse-section"/g) ?? []).length).toBe(groups);
+    expect((html.match(/data-act="toggle-section"/g) ?? []).length).toBe(groups);
+    expect((html.match(/class="ctl foldControl sectionFold"[^>]*>развернуть<\/button>/g) ?? []).length).toBe(groups);
+    expect(html).not.toContain('data-act="open-section"');
+    expect(html).not.toContain('data-act="collapse-section"');
   });
 
   it('оглавление перечисляет все разделы', () => {
@@ -140,6 +144,6 @@ describe('собственный код страницы', () => {
 
   it('ships exactly one own script', () => {
     expect((page.match(/<script>/g) ?? []).length).toBe(1);
-    expect(page).toContain('data-act="open-all"');
+    expect(page).toContain('data-act="toggle-all"');
   });
 });

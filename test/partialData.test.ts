@@ -61,20 +61,16 @@ const cfgR9: AppConfig = {
 describe('шаги ручного кейса ответили ошибкой сервера', () => {
   it('вызов завершается ошибкой, а не кейсом без шагов', async () => {
     const port = new RecordingPort((url) => {
-      if (url.includes('/overview'))
-        return resp(200, { id: 1, projectId: 1, hasManualScenario: true });
+      if (url.includes('/overview')) return resp(200, { id: 1, projectId: 1, hasManualScenario: true });
       if (url.includes('/step')) return resp(502, {});
       return resp(200, { content: [] });
     });
-    await expect(
-      caseDetails(new TestOpsClient(cfg, port), '1'),
-    ).rejects.toBeInstanceOf(ApiError);
+    await expect(caseDetails(new TestOpsClient(cfg, port), '1')).rejects.toBeInstanceOf(ApiError);
   });
 
   it('404 на шагах ошибкой не считается', async () => {
     const port = new RecordingPort((url) => {
-      if (url.includes('/overview'))
-        return resp(200, { id: 1, projectId: 1, hasManualScenario: true });
+      if (url.includes('/overview')) return resp(200, { id: 1, projectId: 1, hasManualScenario: true });
       if (url.includes('/step')) return resp(404, {});
       return resp(200, { content: [] });
     });
@@ -109,7 +105,10 @@ describe('связи кейса не получены', () => {
     const port = {
       postForm: async () =>
         resp(200, {
-          access_token: `h.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}.s`,
+          access_token:
+            'h.' +
+            `${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}` +
+            '.s',
         }),
       get: async (url: string) =>
         resp(
@@ -118,10 +117,7 @@ describe('связи кейса не получены', () => {
         ),
     };
     const warnings: string[] = [];
-    const raw = await caseDetails(
-      new TestOpsClient(cfgR9, port as never, (m) => warnings.push(m)),
-      '1',
-    );
+    const raw = await caseDetails(new TestOpsClient(cfgR9, port as never, (m) => warnings.push(m)), '1');
     expect(raw?.relations).toBeNull();
     expect(warnings.join(' ')).toContain('связи');
   });

@@ -53,14 +53,14 @@ describe('слева дерево кейсов, справа выбранный 
   });
 
   it('у каждой колонки своя прокрутка', () => {
-    expect(page).toContain('body.split #tree{');
-    expect(page).toContain('body.split #pane{');
-    expect((page.match(/overscroll-behavior:contain/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    expect(page).toMatch(/body\.split #tree\s*\{/);
+    expect(page).toMatch(/body\.split #pane\s*\{/);
+    expect((page.match(/overscroll-behavior:\s*contain/g) ?? []).length).toBeGreaterThanOrEqual(2);
   });
 
   it('содержимое кейса лежит отдельным узлом, чтобы переехать вправо', () => {
     expect(page).toContain('<div class="caseInner">');
-    expect(page).toContain('body.split details.case>.caseInner{display:none}');
+    expect(page).toMatch(/body\.split details\.case\s*>\s*\.caseInner\s*\{\s*display:\s*none;?\s*\}/);
   });
 
   it('щелчок по кейсу показывает его справа, а не раскрывает в дереве', () => {
@@ -75,7 +75,7 @@ describe('слева дерево кейсов, справа выбранный 
   });
 
   it('кнопка оглавления скрыта, разворачивание идёт по разделам', () => {
-    expect(page).toContain('body.split .ctl_toc{display:none}');
+    expect(page).toMatch(/body\.split \.ctl_toc\s*\{\s*display:\s*none;?\s*\}/);
     expect(page).toContain("isSplit() ? 'details.group' : 'details'");
   });
 });
@@ -114,18 +114,18 @@ describe('нулевое состояние правой колонки', () => 
 describe('просмотр картинки', () => {
   it('перекрывает панель, оглавление и кнопку возврата в начало', () => {
     const layer = (name: string) => {
-      const found = page.match(new RegExp(`${name}\\{[^}]*z-index:(\\d+)`));
+      const found = page.match(new RegExp(`${name}\\s*\\{[^}]*z-index:\\s*(\\d+)`));
       return found ? Number(found[1]) : 0;
     };
-    const viewer = Number(page.match(/\.viewer\{[^}]*z-index:(\d+)/)?.[1] ?? 0);
+    const viewer = Number(page.match(/\.viewer\s*\{[^}]*z-index:\s*(\d+)/)?.[1] ?? 0);
     expect(viewer).toBeGreaterThan(layer('\\.toolbar'));
     expect(viewer).toBeGreaterThan(layer('\\.toc'));
     expect(viewer).toBeGreaterThan(layer('\\.toTop'));
   });
 
   it('запирает прокрутку страницы и обеих колонок', () => {
-    expect(page).toContain('body.locked{overflow:hidden}');
-    expect(page).toContain('body.locked #tree,body.locked #pane{overflow:hidden}');
+    expect(page).toMatch(/body\.locked\s*\{\s*overflow:\s*hidden;?\s*\}/);
+    expect(page).toMatch(/body\.locked #tree,\s*body\.locked #pane\s*\{\s*overflow:\s*hidden;?\s*\}/);
     expect(page).toContain("document.body.classList.add('locked')");
     expect(page).toContain("document.body.classList.remove('locked')");
   });

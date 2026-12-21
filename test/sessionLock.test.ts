@@ -55,7 +55,13 @@ afterEach(() => {
 });
 
 function client(store: AttachmentStore, port: TestOpsPort, warnings: string[] = []): TestOpsSession {
-  return new TestOpsSession(cfg, port, store, (value) => warnings.push(value), () => NOW);
+  return new TestOpsSession(
+    cfg,
+    port,
+    store,
+    (value) => warnings.push(value),
+    () => NOW,
+  );
 }
 
 describe('замок обмена сессии', () => {

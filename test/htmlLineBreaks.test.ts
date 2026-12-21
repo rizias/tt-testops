@@ -47,11 +47,7 @@ describe('переносы строк в тексте кейса на стран
   });
 
   it('пустая строка между строками даёт два абзаца', () => {
-    const html = renderCaseHtml(
-      caseWith({ description: 'Первый абзац\n\nВторой абзац' }),
-      defaultProfile,
-      assets,
-    );
+    const html = renderCaseHtml(caseWith({ description: 'Первый абзац\n\nВторой абзац' }), defaultProfile, assets);
     expect(html).toMatch(/<p>Первый абзац<\/p>\s*<p>Второй абзац<\/p>/);
   });
 
@@ -84,13 +80,12 @@ describe('метка состояния задачи', () => {
 describe('цвета метки закрытой задачи', () => {
   it('светлая тема: подложка #D3F1A7 и текст #4C6B1F, тёмная: #28311B и #B3DF72', async () => {
     const { STYLE } = await import('../src/htmlStyle.js');
-    expect(STYLE).toContain('--done-bg:#D3F1A7; --done-ink:#4C6B1F;');
-    expect(STYLE).toContain('--done-bg:#28311B; --done-ink:#B3DF72;');
+    expect(STYLE).toMatch(/--done-bg:\s*#d3f1a7;\s*--done-ink:\s*#4c6b1f;/i);
+    expect(STYLE).toMatch(/--done-bg:\s*#28311b;\s*--done-ink:\s*#b3df72;/i);
   });
 
   it('метка не зачёркнута и не использует предупреждающие цвета', async () => {
     const { STYLE } = await import('../src/htmlStyle.js');
-    const rule = STYLE.split('\n').find((line) => line.startsWith('.pill_done{')) ?? '';
-    expect(rule).toBe('.pill_done{background:var(--done-bg); color:var(--done-ink)}');
+    expect(STYLE).toMatch(/\.pill_done\s*\{\s*background:\s*var\(--done-bg\);\s*color:\s*var\(--done-ink\);?\s*\}/);
   });
 });

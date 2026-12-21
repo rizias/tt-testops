@@ -60,9 +60,7 @@ describe('сборка источников из аргументов', () => {
 
   it('явный проект перекрывает проект из ссылки', () => {
     const link = buildFilterLink('https://x.test', 2, { rql: 'A' });
-    expect(sourcesOf(parseFlags(['--project', '1', link]))).toEqual([
-      { project: '1', rql: 'A', conditions: [] },
-    ]);
+    expect(sourcesOf(parseFlags(['--project', '1', link]))).toEqual([{ project: '1', rql: 'A', conditions: [] }]);
   });
 
   it('сохраняет проект ссылки до явного проекта и связывает следующий запрос с явным', () => {

@@ -26,18 +26,7 @@ describe('--text: разбор флага', () => {
 
 describe('--text: сборка источников', () => {
   it('применяется к обеим парам «проект + запрос»', () => {
-    const f = parseFlags([
-      '--project',
-      '2',
-      '--rql',
-      'A',
-      '--project',
-      '1',
-      '--rql',
-      'B',
-      '--text',
-      'фраза',
-    ]);
+    const f = parseFlags(['--project', '2', '--rql', 'A', '--project', '1', '--rql', 'B', '--text', 'фраза']);
     const sources = sourcesOf(f);
     expect(sources.map((s) => s.text)).toEqual(['фраза', 'фраза']);
   });

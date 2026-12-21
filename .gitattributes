@@ -2,3 +2,6 @@
 *.png binary
 *.jpg binary
 *.pdf binary
+test/fixtures/attachments/*.xlsx binary
+test/fixtures/attachments/*.zip binary
+test/fixtures/attachments/*.csv -text

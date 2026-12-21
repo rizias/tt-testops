@@ -43,22 +43,17 @@ describe('Markdown 2.0: текст шага', () => {
     ]);
   });
 
-  it('описание списком идёт под именем шага, как в TestOps', async () => {
+  it('описание списком становится текстом шага вместо серверного имени', async () => {
     const raw = legacyCase([{ name: 'Step 0', attachments: [md(1, 'description_0.md')] }]);
     const tc = await resolveToTestCase(raw, defaultProfile, deps({ 1: '- пункт один\n- пункт два' }));
-    expect(tc.scenarioLines).toEqual(['1. Step 0', '   - пункт один', '   - пункт два']);
+    expect(tc.scenarioLines).toEqual(['1. - пункт один', '   - пункт два']);
   });
 
   it('вложенный пункт списка в описании сохраняет свой отступ', async () => {
     const raw = legacyCase([{ name: 'Step 0', attachments: [md(1, 'description_0.md')] }]);
     const text = '1. Открыть\n    - вложенный пункт\n2. Закрыть';
     const tc = await resolveToTestCase(raw, defaultProfile, deps({ 1: text }));
-    expect(tc.scenarioLines).toEqual([
-      '1. Step 0',
-      '   1. Открыть',
-      '       - вложенный пункт',
-      '   2. Закрыть',
-    ]);
+    expect(tc.scenarioLines).toEqual(['1. 1. Открыть', '       - вложенный пункт', '   2. Закрыть']);
   });
 
   it('файл-вложение шага выводится строкой-ссылкой под текстом', async () => {

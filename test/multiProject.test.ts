@@ -13,7 +13,8 @@ const resp = (status: number, body: unknown): PortResponse => ({
   text: async () => JSON.stringify(body),
 });
 
-const FAKE_JWT = `h.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}.s`;
+const FAKE_JWT =
+  'h.' + `${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}` + '.s';
 
 const cfg: AppConfig = {
   baseUrl: 'https://x.test',
@@ -40,8 +41,7 @@ const overviewOf = (id: number): RawOverview =>
     lastModifiedDate: 1000 + id,
   }) as RawOverview;
 
-const rawOf = (id: number): RawCase =>
-  ({ overview: overviewOf(id), steps: null, comments: [] }) as unknown as RawCase;
+const rawOf = (id: number): RawCase => ({ overview: overviewOf(id), steps: null, comments: [] }) as unknown as RawCase;
 
 interface Log {
   searches: Array<{ rql: string; projectId: number; size: number }>;
@@ -78,9 +78,7 @@ function fakeClient(byProject: Record<number, number[]>, log: Log): TestOpsClien
 const emptyLog = (): Log => ({ searches: [], overviews: [], bodies: [] });
 
 function gateway(log: Log, warnings: string[], byProject: Record<number, number[]>): Gateway {
-  return new Gateway(cfg, fakeClient(byProject, log), undefined, null, (m) =>
-    warnings.push(m),
-  );
+  return new Gateway(cfg, fakeClient(byProject, log), undefined, null, (m) => warnings.push(m));
 }
 
 describe('несколько проектов в одном документе', () => {
@@ -96,10 +94,7 @@ describe('несколько проектов в одном документе',
 
     expect(r).toEqual(['10001', '10002', '10003', '10004']);
     expect(log.searches.map((s) => s.projectId)).toEqual([2, 1]);
-    expect(log.searches.map((s) => s.rql)).toEqual([
-      'cf["Поле0"] = "Раздел Б"',
-      'cf["Поле1"] = "Раздел А"',
-    ]);
+    expect(log.searches.map((s) => s.rql)).toEqual(['cf["Поле0"] = "Раздел Б"', 'cf["Поле1"] = "Раздел А"']);
   });
 
   it('повторный вызов даёт тот же результат', async () => {
@@ -126,7 +121,8 @@ describe('несколько проектов в одном документе',
   it('предел считается по каждому проекту отдельно', async () => {
     const log = emptyLog();
     const gw = gateway(log, [], { 2: [10001, 10002], 1: [10003, 10004] });
-    const r = await listedIds(gw, 
+    const r = await listedIds(
+      gw,
       [
         { project: '2', rql: 'a' },
         { project: '1', rql: 'b' },
@@ -141,27 +137,20 @@ describe('несколько проектов в одном документе',
     const warnings: string[] = [];
     const log = emptyLog();
     const many = Array.from({ length: 150 }, (_, i) => 20000 + i);
-    const r = await listedIds(gateway(log, warnings, { 1: many }), [
-      { project: '1', rql: 'a' },
-    ]);
+    const r = await listedIds(gateway(log, warnings, { 1: many }), [{ project: '1', rql: 'a' }]);
     expect(r).toHaveLength(150);
     expect(warnings.join('\n')).not.toMatch(/взято/);
   });
 
   it('называет оба числа, когда взято не всё', async () => {
     const warnings: string[] = [];
-    await listedIds(gateway(emptyLog(), warnings, { 1: [10003, 10004, 10001] }), 
-      [{ project: '1', rql: 'a' }],
-      2,
-    );
+    await listedIds(gateway(emptyLog(), warnings, { 1: [10003, 10004, 10001] }), [{ project: '1', rql: 'a' }], 2);
     expect(warnings.join('\n')).toMatch(/взято 2 кейсов из 3/);
   });
 
   it('выборка целиком не даёт предупреждения', async () => {
     const warnings: string[] = [];
-    await listedIds(gateway(emptyLog(), warnings, { 1: [10003, 10004] }), [
-      { project: '1', rql: 'a' },
-    ]);
+    await listedIds(gateway(emptyLog(), warnings, { 1: [10003, 10004] }), [{ project: '1', rql: 'a' }]);
     expect(warnings.join('\n')).not.toMatch(/взято/);
   });
 
@@ -287,27 +276,20 @@ describe('запрос только по идентификаторам', () => 
 
   it('называет ненайденный идентификатор и выгружает остальные', async () => {
     const warnings: string[] = [];
-    const r = await listedIds(gateway(emptyLog(), warnings, {}), [
-      { rql: 'id in [10001, 999999999]' },
-    ]);
+    const r = await listedIds(gateway(emptyLog(), warnings, {}), [{ rql: 'id in [10001, 999999999]' }]);
     expect(r).toEqual(['10001']);
     expect(warnings.join('\n')).toMatch(/999999999/);
   });
 
   it('говорит, что переданный проект не применялся', async () => {
     const warnings: string[] = [];
-    await listedIds(gateway(emptyLog(), warnings, {}), [
-      { project: '1', rql: 'id in [10001]' },
-    ]);
+    await listedIds(gateway(emptyLog(), warnings, {}), [{ project: '1', rql: 'id in [10001]' }]);
     expect(warnings.join('\n')).toMatch(/--project 1 не применялся/);
   });
 
   it('предел режет список идентификаторов и говорит об этом', async () => {
     const warnings: string[] = [];
-    const r = await listedIds(gateway(emptyLog(), warnings, {}), 
-      [{ rql: 'id in [10001, 10002, 10003]' }],
-      2,
-    );
+    const r = await listedIds(gateway(emptyLog(), warnings, {}), [{ rql: 'id in [10001, 10002, 10003]' }], 2);
     expect(r).toEqual(['10001', '10002']);
     expect(warnings.join(' ')).toMatch(/предел 2: из 3 идентификаторов взяты первые 2/);
   });
@@ -360,13 +342,7 @@ describe('запрос только по идентификаторам', () => 
         return resp(404, {});
       }
     }
-    const gw = new Gateway(
-      cfg,
-      new TestOpsClient(cfg, new MixedIdPort()),
-      undefined,
-      null,
-      (m) => warnings.push(m),
-    );
+    const gw = new Gateway(cfg, new TestOpsClient(cfg, new MixedIdPort()), undefined, null, (m) => warnings.push(m));
     const r = await listedIds(gw, [{ rql: 'id in [10001, 10005, 999999999]' }]);
     expect(r).toEqual(['10001']);
     expect(warnings.join('\n')).toMatch(/кейс 10005: получить не удалось — .*502/);

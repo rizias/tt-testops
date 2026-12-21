@@ -51,9 +51,7 @@ describe('marks can be turned off without touching the data', () => {
     const on = renderCase(legacyCase, defaultProfile).split('\n');
     const off = renderCase(legacyCase, marksOff).split('\n');
 
-    expect(on.filter((l) => l !== defaultProfile.legacyBanner && l !== '')).toEqual(
-      off.filter((l) => l !== ''),
-    );
+    expect(on.filter((l) => l !== defaultProfile.legacyBanner && l !== '')).toEqual(off.filter((l) => l !== ''));
   });
 
   it('marks are on by default', () => {
@@ -68,19 +66,35 @@ const rawEmpty: RawCase = {
 
 describe('batch summary is a list of marks', () => {
   it('is printed when marks are on', () => {
-    expect(renderBatch([rawEmpty], defaultProfile, 'https://x.test', [normalizeCase(rawEmpty, defaultProfile)], () => null, {})).toContain(
-      defaultProfile.batch.summaryHeading,
-    );
+    expect(
+      renderBatch(
+        [rawEmpty],
+        defaultProfile,
+        'https://x.test',
+        [normalizeCase(rawEmpty, defaultProfile)],
+        () => null,
+        {},
+      ),
+    ).toContain(defaultProfile.batch.summaryHeading);
   });
 
   it('is gone when marks are off, cases stay', () => {
-    const off = renderBatch([rawEmpty], marksOff, 'https://x.test', [normalizeCase(rawEmpty, marksOff)], () => null, {});
+    const off = renderBatch(
+      [rawEmpty],
+      marksOff,
+      'https://x.test',
+      [normalizeCase(rawEmpty, marksOff)],
+      () => null,
+      {},
+    );
     expect(off).not.toContain(defaultProfile.batch.summaryHeading);
     expect(off).not.toContain(defaultProfile.batch.divider);
     expect(off).toContain('Пустой');
   });
 
   it('keeps the frozen "Нет шагов" literal with marks off', () => {
-    expect(renderBatch([rawEmpty], marksOff, 'https://x.test', [normalizeCase(rawEmpty, marksOff)], () => null, {})).toContain('Нет шагов');
+    expect(
+      renderBatch([rawEmpty], marksOff, 'https://x.test', [normalizeCase(rawEmpty, marksOff)], () => null, {}),
+    ).toContain('Нет шагов');
   });
 });

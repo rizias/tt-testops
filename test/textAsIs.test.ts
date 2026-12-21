@@ -9,7 +9,8 @@ import { renderCase } from '../src/render.js';
 const deps: ResolveDeps = { baseUrl: 'https://ts.example', fetchAttachment: async () => '' };
 
 const text =
-  'В поле «Оплата» указано значение «рассрочка».  Или несколько  способов  оплаты\nКарточки без рассрочки не отображаются.';
+  'В поле «Оплата» указано значение «рассрочка».  Или несколько  способов  ' +
+  'оплаты\nКарточки без рассрочки не отображаются.';
 
 const editorCase = (): RawCase =>
   ({
@@ -25,7 +26,12 @@ const editorCase = (): RawCase =>
               { type: 'paragraph' },
               {
                 type: 'paragraph',
-                content: [{ type: 'text', text: 'В поле «Оплата» указано значение «рассрочка».  Или несколько  способов  оплаты' }],
+                content: [
+                  {
+                    type: 'text',
+                    text: 'В поле «Оплата» указано значение «рассрочка».  Или несколько  способов  оплаты',
+                  },
+                ],
               },
               { type: 'paragraph', content: [{ type: 'text', text: 'Карточки без рассрочки не отображаются.' }] },
             ],
@@ -55,8 +61,10 @@ describe('текст кейса выводится как пришёл из Test
   it('HTML: текст показывается с сохранением пробелов, каждый абзац — своей строкой', async () => {
     const tc = await resolveToTestCase(editorCase(), defaultProfile, deps);
     const page = renderCaseHtml({ tc, state: 'current' }, defaultProfile, new Map());
-    expect(page).toContain('«рассрочка».  Или несколько  способов  оплаты</p><p class="para">Карточки без рассрочки не отображаются.</p>');
-    expect(page).toMatch(/\.blockBody\{[^}]*white-space:pre-wrap/);
+    expect(page).toContain(
+      '«рассрочка».  Или несколько  способов  оплаты</p><p class="para">Карточки без рассрочки не отображаются.</p>',
+    );
+    expect(page).toMatch(/\.blockBody\s*\{[^}]*white-space:\s*pre-wrap/);
   });
 
   it('HTML: пустой абзац из bodyJson, в том числе первый, показывается пустой строкой', async () => {
@@ -114,7 +122,6 @@ describe('текст кейса выводится как пришёл из Test
       baseUrl: 'https://ts.example',
       fetchAttachment: async () => 'Меню анонсов \n___\n\n\n   картинка \n',
     });
-    expect(tc.scenarioLines).toEqual(['1. Меню', '   Меню анонсов ', '   ___', '', '', '      картинка ']);
+    expect(tc.scenarioLines).toEqual(['1. Меню анонсов ', '   ___', '', '', '      картинка ']);
   });
-
 });
