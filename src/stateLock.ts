@@ -98,7 +98,7 @@ export async function withLock<T>(
   return outcome.value;
 }
 
-function renameAtomic(from: string, to: string): void {
+export function renameAtomic(from: string, to: string): void {
   let attempt = 0;
   for (;;) {
     try {

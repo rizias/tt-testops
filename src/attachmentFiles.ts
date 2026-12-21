@@ -79,7 +79,7 @@ export class CaseFiles {
     if (store && stored !== undefined) {
       const path =
         preferred && stored !== preferred
-          ? await store.copyCaseFile(this.caseId, stored, preferred, this.deps.baseUrl)
+          ? await store.reuseCaseFile(this.caseId, stored, preferred, this.deps.baseUrl)
           : join(store.caseDir(this.caseId, this.deps.baseUrl), stored);
       this.paths.set(key, path);
       return;

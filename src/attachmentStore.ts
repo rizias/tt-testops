@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { StorageError, errorText } from './errors.js';
 import { SessionStore, type StoredSession, serverKey } from './sessionStore.js';
-import { withLock, writeAtomic } from './stateLock.js';
+import { renameAtomic, withLock, writeAtomic } from './stateLock.js';
 import { DEFAULT_TIMEOUT_MS } from './settingsSchema.js';
 import type { ProjectTree } from './tree.js';
 
@@ -100,12 +100,15 @@ export class AttachmentStore {
     return join(this.caseDir(caseId, baseUrl), name);
   }
 
-  async copyCaseFile(caseId: string, from: string, to: string, baseUrl: string): Promise<string> {
+  async reuseCaseFile(caseId: string, from: string, to: string, baseUrl: string): Promise<string> {
     const dir = this.caseDir(caseId, baseUrl);
     await withLock(
       this.filesDir,
       () => {
-        if (!this.caseFileNames(caseId, baseUrl).includes(to)) writeAtomic(dir, to, readFileSync(join(dir, from)));
+        if (this.caseFileNames(caseId, baseUrl).includes(to)) return;
+        const source = join(dir, from);
+        if (from.toLowerCase() === to.toLowerCase()) renameAtomic(source, join(dir, to));
+        else writeAtomic(dir, to, readFileSync(source));
       },
       undefined,
       undefined,
